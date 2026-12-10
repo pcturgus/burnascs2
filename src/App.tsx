@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { BarChart3, Crosshair, Cpu, Heart, LayoutGrid, Swords } from 'lucide-react'
 import { useLeetify, useTwitch } from '@/lib/data'
 import { useI18n, type Lang } from '@/lib/i18n'
-import type { TwitchState } from '@/lib/types'
+import type { Leetify, TwitchState } from '@/lib/types'
 import { LINKS, SPLINE_SCENE } from '@/data/content'
 import { cn } from '@/lib/utils'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -65,7 +65,39 @@ function useMedia(q: string) {
   return m
 }
 
-function Sidebar({ tab, go, tw }: { tab: TabId; go: (t: TabId) => void; tw: TwitchState | null }) {
+function ago(iso: string | undefined, t: (k: string, v?: Record<string, string | number>) => string) {
+  if (!iso) return ''
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
+  if (m < 2) return t('just now')
+  if (m < 60) return t('{n} min ago', { n: m })
+  if (m < 60 * 48) return t('{n} h ago', { n: Math.round(m / 60) })
+  return t('{n} d ago', { n: Math.round(m / 1440) })
+}
+
+function TwitchMini({ tw, go, lt }: { tw: TwitchState | null; go: (t: TabId) => void; lt: Leetify }) {
+  const { t } = useI18n()
+  const live = !!tw?.live
+  return (
+    <div className="hidden flex-col gap-2 xl:flex">
+      <button
+        onClick={() => go('twitch')}
+        className={cn('group relative overflow-hidden rounded-2xl border p-3 text-left transition-colors', live ? 'border-red-500/40 bg-gradient-to-br from-red-500/15 to-[#9146ff]/10' : 'border-white/[0.07] bg-white/[0.02] hover:border-[#9146ff]/40')}
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-[#9146ff] text-white shadow-[0_0_20px_-4px_#9146ff]"><BrandIcon name="twitch" className="size-4" /></span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-white">{live && <LiveDot />}{live ? t('Live now') : t('Stream offline')}</span>
+            <span className="block truncate text-[11px] text-zinc-400">{live ? `${tw?.viewers ?? 0} ${t('viewers')}${tw?.game ? ' · ' + tw.game : ''}` : 'twitch.tv/burnascs2'}</span>
+          </span>
+        </div>
+        {live && tw?.title && <div className="mt-2 line-clamp-2 text-[11px] text-zinc-300">{tw.title}</div>}
+      </button>
+      <div className="px-1 text-[10px] text-zinc-500">Leetify · {t('updated {x}', { x: ago(lt.fetchedAt, t) })}</div>
+    </div>
+  )
+}
+
+function Sidebar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: TwitchState | null; lt: Leetify }) {
   const { t } = useI18n()
   const wide = useMedia('(min-width: 1280px)')
   return (
@@ -105,6 +137,7 @@ function Sidebar({ tab, go, tw }: { tab: TabId; go: (t: TabId) => void; tw: Twit
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-3 xl:items-stretch">
+        <TwitchMini tw={tw} go={go} lt={lt} />
         <div className="hidden items-center justify-center gap-1.5 xl:flex">
           {(['twitch', 'youtube', 'steam', 'x', 'discord'] as const).map((n) => (
             <a key={n} href={LINKS[n]} target="_blank" rel="noopener" aria-label={n} className="grid size-8 place-items-center rounded-lg text-zinc-500 transition hover:bg-white/5 hover:text-white"><BrandIcon name={n} className="size-3.5" /></a>
@@ -227,7 +260,7 @@ export default function App() {
       </div>
 
       <div className="flex h-full flex-col lg:flex-row lg:gap-4 lg:p-4">
-        <Sidebar tab={tab} go={go} tw={tw} />
+        <Sidebar tab={tab} go={go} tw={tw} lt={lt} />
         <MobileHeader tw={tw} go={go} />
         <main className="relative min-h-0 flex-1" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           <AnimatePresence mode="wait" custom={dir} initial={false}>

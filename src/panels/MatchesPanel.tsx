@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ExternalLink, Flame, Minus, TrendingDown, TrendingUp, Trophy, User, Users } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
@@ -14,10 +14,23 @@ import { PanelHeader } from './PanelHeader'
 import { FormDots, MatchList } from './MatchList'
 
 /* ---------------- Premier chart ---------------- */
-export function PremierChart({ all, short }: { all: Match[]; short?: boolean }) {
+function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    if (!ref.current) return
+    const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }))
+    ro.observe(ref.current)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, size] as const
+}
+
+export function PremierChart({ all, short, fill, height = 240 }: { all: Match[]; short?: boolean; fill?: boolean; height?: number }) {
   const { t, lang } = useI18n()
   const [hover, setHover] = useState<number | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
+  const [boxRef, box] = useSize<HTMLDivElement>()
   const pm = useMemo(() => all.filter((x) => x.rt === 11 && isn(x.r)).slice().reverse(), [all])
   const n = pm.length
   if (n < 2) return null
@@ -25,7 +38,7 @@ export function PremierChart({ all, short }: { all: Match[]; short?: boolean }) 
   const mx = Math.max(...vals), mn = Math.min(...vals), last = vals[n - 1], net = last - vals[0]
   const wins = all.filter((x) => x.o === 'win').length, loss = all.filter((x) => x.o === 'loss').length
   const st = streak(all)
-  const W = 1000, H = short ? 250 : 300, pl = 78, pr = 20, pt = 24, pb = 40, iw = W - pl - pr, ih = H - pt - pb
+  const W = Math.max(280, box.w || 640), H = fill ? Math.max(160, box.h || 240) : height, pl = 52, pr = 12, pt = 26, pb = 26, iw = W - pl - pr, ih = H - pt - pb
   const ymin = Math.floor((mn - 300) / 1000) * 1000, ymax = Math.ceil((mx + 300) / 1000) * 1000
   const step = ymax - ymin > 7000 ? 2000 : 1000
   const xo = (i: number) => pl + (iw * i) / (n - 1)
@@ -53,15 +66,15 @@ export function PremierChart({ all, short }: { all: Match[]; short?: boolean }) 
   ]
 
   return (
-    <div>
+    <div className={fill ? 'flex h-full flex-col' : ''}>
       <div className={`mb-3 grid grid-cols-3 gap-2 2xl:grid-cols-6 ${short ? 'hidden' : ''}`}>
         {tiles.map((x) => (
           <div key={x.l} className="tile !px-3 !py-1.5"><div className="eyebrow truncate">{t(x.l)}</div><div className="whitespace-nowrap font-display text-base font-bold" style={{ color: x.c }}>{x.v}</div></div>
         ))}
       </div>
-      <div className="relative">
+      <div ref={boxRef} className={fill ? 'relative min-h-[160px] flex-1' : 'relative'} style={fill ? undefined : { height }}>
         <svg
-          ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full touch-pan-y select-none"
+          ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full touch-pan-y select-none"
           onPointerMove={(e) => {
             const r = svgRef.current!.getBoundingClientRect()
             const x = ((e.clientX - r.left) / r.width) * W
@@ -75,21 +88,21 @@ export function PremierChart({ all, short }: { all: Match[]; short?: boolean }) 
             </linearGradient>
             <linearGradient id="pgFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".5" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
             <mask id="pgMask"><rect x="0" y="0" width={W} height={H} fill="url(#pgFade)" /></mask>
-            <filter id="glow"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
           </defs>
           {TIERS.map(([a, b, c]) => { const lo = Math.max(a, ymin), hi = Math.min(b, ymax); return hi > lo ? <rect key={c} x={pl} y={yo(hi)} width={iw} height={yo(lo) - yo(hi)} fill={c} opacity=".05" /> : null })}
           {grid.map((v) => (
-            <g key={v}><line x1={pl} x2={W - pr} y1={yo(v)} y2={yo(v)} stroke="#fff" strokeOpacity=".06" strokeDasharray="3 5" /><text x={pl - 10} y={yo(v) + 4} textAnchor="end" fontSize="19" fill="#71717a">{fmt(v)}</text></g>
+            <g key={v}><line x1={pl} x2={W - pr} y1={yo(v)} y2={yo(v)} stroke="#fff" strokeOpacity=".06" strokeDasharray="3 5" /><text x={pl - 10} y={yo(v) + 4} textAnchor="end" fontSize="11" fill="#71717a">{fmt(v)}</text></g>
           ))}
-          {ticks.map((ix) => <text key={ix} x={xo(ix)} y={H - 8} textAnchor="middle" fontSize="19" fill="#71717a">{fday(pm[ix].t, lang)}</text>)}
+          {ticks.map((ix) => <text key={ix} x={xo(ix)} y={H - 6} textAnchor="middle" fontSize="11" fill="#71717a">{fday(pm[ix].t, lang)}</text>)}
           <motion.path d={area} fill="url(#pg)" mask="url(#pgMask)" initial={{ opacity: 0 }} whileInView={{ opacity: 0.35 }} viewport={{ once: true }} transition={{ duration: 1.2, delay: 0.8 }} />
-          <motion.path d={line} fill="none" stroke="url(#pg)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" filter="url(#glow)" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.65, 0, 0.35, 1] }} />
+          <motion.path d={line} fill="none" stroke="url(#pg)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" filter="url(#glow)" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.65, 0, 0.35, 1] }} />
           {[ip, ...(ip !== n - 1 ? [n - 1] : [])].map((i) => {
-            const x = xo(i), y = yo(vals[i]), anchor = x < pl + 60 ? 'start' : x > W - pr - 60 ? 'end' : 'middle'
+            const x = xo(i), y = yo(vals[i]), anchor = x < pl + 50 ? 'start' : x > W - pr - 50 ? 'end' : 'middle'
             return (
               <motion.g key={i} initial={{ opacity: 0, y: 6 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 2 }}>
-                <circle cx={x} cy={y} r="6" fill={premColor(vals[i])} stroke="#fff" strokeWidth="2" />
-                <text x={x} y={y - 14} textAnchor={anchor} fontSize="20" fontWeight="800" fill="#fff" stroke="#07070a" strokeWidth="4" paintOrder="stroke">{(i === ip ? t('PEAK') : t('NOW')) + ' ' + fmt(vals[i])}</text>
+                <circle cx={x} cy={y} r="4.5" fill={premColor(vals[i])} stroke="#fff" strokeWidth="1.5" />
+                <text x={x} y={y - 11} textAnchor={anchor} fontSize="12" fontWeight="800" fill="#fff" stroke="#07070a" strokeWidth="3.5" paintOrder="stroke">{(i === ip ? t('PEAK') : t('NOW')) + ' ' + fmt(vals[i])}</text>
               </motion.g>
             )
           })}

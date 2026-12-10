@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUpRight, ChevronDown, ExternalLink } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ExternalLink, SlidersHorizontal } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { dayKey, fday, fmt, ftime, isn, mapColor, mapName, premColor, sgn } from '@/lib/format'
 import type { Match } from '@/lib/types'
@@ -8,6 +8,7 @@ import { AIM, avgOf, fv, gcol, goodness, num, outCol, tagFor } from '@/lib/match
 import { Select } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip } from '@/components/ui/tooltip'
+import { Popover } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/fx/ScrollArea'
 import { cn } from '@/lib/utils'
 import { mapImg } from '@/data/maps'
@@ -109,8 +110,9 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
         if (typeof x === 'string') return sort.d * x.localeCompare(y as string)
         return sort.d * (x - (y as number))
       })
-    return limit ? r.slice(0, limit) : r
-  }, [all, res, map, sort, limit])
+    return r
+  }, [all, res, map, sort])
+  const shown = limit ? rows.slice(0, limit) : rows
 
   const grouped = sort.k === 't' && sort.d === -1
   const dayAgg = useMemo(() => {
@@ -122,7 +124,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
   const yest = dayKey(new Date(Date.now() - 864e5).toISOString())
 
   const H = ({ k, children, cls }: { k: SortK; children: React.ReactNode; cls?: string }) => (
-    <button onClick={() => setSort((s) => (s.k === k ? { k, d: -s.d } : { k, d: k === 'm' ? 1 : -1 }))} className={cn('text-[9px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-zinc-200', sort.k === k ? 'text-zinc-200' : 'text-zinc-500', cls)}>
+    <button onClick={() => setSort((s) => (s.k === k ? { k, d: -s.d } : { k, d: k === 'm' ? 1 : -1 }))} className={cn('whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-zinc-200', sort.k === k ? 'text-zinc-200' : 'text-zinc-500', cls)}>
       {children}{sort.k === k ? (sort.d === 1 ? ' ↑' : ' ↓') : ''}
     </button>
   )
@@ -131,16 +133,36 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
   return (
     <div className={cn('flex min-h-0 flex-col @container', className)}>
       {!compact && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as 'ov' | 'aim')}>
-            <ToggleGroupItem value="ov">{t('Overview')}</ToggleGroupItem>
-            <ToggleGroupItem value="aim">{t('Aim')}</ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup type="single" value={res} onValueChange={(v) => v && setRes(v)} className="[&>button]:px-2.5">
+        <div className="mb-3 flex items-center gap-2">
+          <ToggleGroup type="single" value={res} onValueChange={(v) => v && setRes(v)} className="min-w-0 [&>button]:px-2.5">
             {[['all', 'All'], ['win', 'Wins'], ['loss', 'Losses'], ['tie', 'Ties']].map(([v, l]) => <ToggleGroupItem key={v} value={v}>{t(l)}</ToggleGroupItem>)}
           </ToggleGroup>
-          <Select value={map} onValueChange={setMap} options={[{ value: 'all', label: t('All maps') }, ...maps.map((m) => ({ value: m, label: mapName(m) }))]} />
-          <span className="ml-auto text-[11px] text-zinc-500">{rows.length} / {all.length}</span>
+          <Popover
+            trigger={
+              <button className={cn('relative ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors', view !== 'ov' || map !== 'all' ? 'border-ember-500/50 bg-ember-500/10 text-white' : 'border-white/10 bg-black/40 text-zinc-300 hover:text-white')}>
+                <SlidersHorizontal className="size-3.5" />{t('Filters')}
+                {(view !== 'ov' || map !== 'all') && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-ember-500 ring-2 ring-[#0b0b10]" />}
+              </button>
+            }
+          >
+            <div className="space-y-3">
+              <div>
+                <div className="eyebrow mb-1.5">{t('Columns')}</div>
+                <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as 'ov' | 'aim')} className="w-full [&>button]:flex-1">
+                  <ToggleGroupItem value="ov">{t('Overview')}</ToggleGroupItem>
+                  <ToggleGroupItem value="aim">{t('Aim')}</ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+              <div>
+                <div className="eyebrow mb-1.5">{t('Map')}</div>
+                <Select value={map} onValueChange={setMap} className="w-full justify-between" options={[{ value: 'all', label: t('All maps') }, ...maps.map((m) => ({ value: m, label: mapName(m) }))]} />
+              </div>
+              {(view !== 'ov' || map !== 'all' || res !== 'all') && (
+                <button onClick={() => { setView('ov'); setMap('all'); setRes('all') }} className="w-full rounded-lg py-1.5 text-xs font-semibold text-zinc-400 hover:bg-white/5 hover:text-white">{t('Reset')}</button>
+              )}
+              <div className="text-center text-[11px] text-zinc-500">{rows.length} / {all.length}</div>
+            </div>
+          </Popover>
         </div>
       )}
 
@@ -148,7 +170,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
       <div className="flex items-center gap-2 border-b border-white/[0.06] px-2 pb-2 @[420px]:gap-3 @[420px]:px-3">
         <H k="m" cls="min-w-0 flex-1 text-left">{t('Map')}</H>
         <H k="o" cls="w-14 text-left @[420px]:w-[4.5rem]">{t('Result')}</H>
-        <H k="_dl" cls="w-14 text-right @[420px]:w-[4.5rem]">Premier</H>
+        <H k="_dl" cls="w-14 text-right @[420px]:w-[4.5rem]">± / Premier</H>
         {view === 'ov' ? (
           <>
             <H k="_kd" cls="hidden w-[5.5rem] text-right @[460px]:block">K / D / A</H>
@@ -164,7 +186,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
       <ScrollArea className={cn('-mx-1 px-1', compact ? 'flex-1' : 'max-h-[70svh] lg:max-h-none lg:flex-1')}>
         <div className="space-y-1 pb-2 pt-1" data-noswipe>
           {!rows.length && <div className="py-10 text-center text-sm text-zinc-500">{t('No matches match these filters')}</div>}
-          {rows.map((m, i) => {
+          {shown.map((m, i) => {
             const key = m.i || m.t, isOpen = open === key, dk = dayKey(m.t)
             const header = grouped && dk !== lastDay
             if (header) lastDay = dk
@@ -207,7 +229,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
                     {/* score */}
                     <span className="w-14 @[420px]:w-[4.5rem]">
                       <span className="block font-display text-base font-bold leading-tight tabular-nums @[420px]:text-lg" style={{ color: oc }}>{m.s ? `${m.s[0]}–${m.s[1]}` : t(m.o.toUpperCase())}</span>
-                      <span className="block truncate text-[10px] font-semibold" style={{ color: tg ? tg[1] : '#71717a' }}>{tg ? tg[0] : t(m.o.toUpperCase())}</span>
+                      {tg && <span className="block truncate text-[10px] font-semibold" style={{ color: tg[1] }}>{tg[0]}</span>}
                     </span>
                     {/* rating */}
                     <span className="w-14 text-right @[420px]:w-[4.5rem]">
