@@ -31,6 +31,13 @@ Push į GitHub → Vercel pats atpažins Vite (build: `npm run build`, output: `
 4. Vercel → Deployments → Redeploy.
 5. Patikrink: `<adresas>/api/twitch` ir `<adresas>/api/twitch-clips`
 
+## FACEIT ELO
+Įrašytas ranka: `src/lib/data.ts` → `FACEIT_ELO` (lygis apskaičiuojamas automatiškai). Aukščiausias ELO – `FACEIT_PEAK` tame pačiame faile.
+
+## Komandos draugų Steam avatarai
+Veikia be rakto (imama iš viešo Steam profilio). Greičiau ir patikimiau su `STEAM_API_KEY`
+(nemokamai: https://steamcommunity.com/dev/apikey → Vercel Environment Variables).
+
 ## Kiti nustatymai (nebūtina)
 - `LEETIFY_API_KEY`, `STEAM64_ID`, `PREMIER_PEAK`, `TWITCH_CHANNEL`
 - `VITE_SPLINE_SCENE` – Spline scenos URL (spline.design → Export → Code → React, pvz. `https://prod.spline.design/xxxx/scene.splinecode`).
