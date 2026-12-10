@@ -1,10 +1,10 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, Check, Copy, Flame, Heart, Mouse } from 'lucide-react'
+import { Flame, Heart, TrendingUp } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fdate, lvlColor, lvlFromElo, premColor } from '@/lib/format'
 import type { Leetify, TwitchState } from '@/lib/types'
-import { CROSSHAIR_CODE, LINKS, MOUSE, RIVE_SRC } from '@/data/content'
+import { LINKS, RIVE_SRC } from '@/data/content'
 import { SplitText } from '@/components/fx/SplitText'
 import { TiltCard } from '@/components/fx/TiltCard'
 import { BorderBeam } from '@/components/fx/BorderBeam'
@@ -14,12 +14,12 @@ import { Magnet } from '@/components/fx/Magnet'
 import { BrandIcon } from '@/components/fx/BrandIcon'
 import { LiveLottie } from '@/components/fx/LiveLottie'
 import { ShinyText } from '@/components/fx/ShinyText'
-import { SpotlightCard } from '@/components/fx/SpotlightCard'
 import { Reveal } from '@/components/fx/Reveal'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
-import { useToast } from '@/components/ui/toast'
-import { CrosshairSvg } from './SettingsPanel'
+import { Card } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { AimTrends, PremierChart } from './MatchesPanel'
 import { FormDots, MatchList } from './MatchList'
 import { prepRows } from '@/lib/matches'
 import { useMemo as useMemo2 } from 'react'
@@ -29,17 +29,10 @@ const RiveBadge = lazy(() => import('@/components/fx/RiveBadge'))
 
 export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; go: (t: TabId) => void }) {
   const { t, lang } = useI18n()
-  const toast = useToast()
-  const [copied, setCopied] = useState(false)
   const prem = lt.ranks.premier || 0
   const elo = lt.ranks.faceit_elo || 0
   const lvl = lt.ranks.faceit || lvlFromElo(elo)
   const all = useMemo2(() => prepRows(lt), [lt])
-
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(CROSSHAIR_CODE); setCopied(true); toast(t('Crosshair code copied to clipboard!')); setTimeout(() => setCopied(false), 1800) }
-    catch { toast(t('Unable to copy')) }
-  }
 
   const stats = [
     { label: 'Premier', value: prem, color: premColor(prem) },
@@ -49,9 +42,9 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
   ]
 
   return (
-    <Reveal className="grid gap-3 lg:h-full lg:min-h-[620px] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_minmax(0,0.62fr)] lg:gap-4">
+    <Reveal className="grid gap-3 lg:h-full lg:min-h-[620px] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_auto] lg:gap-4">
       {/* Hero */}
-      <div className="order-1 relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-5 lg:order-none sm:flex-row sm:items-center sm:p-8 lg:col-span-8 lg:min-h-0 lg:p-6 xl:p-8">
+      <div className="order-1 relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-5 lg:order-none sm:flex-row sm:items-center sm:p-8 lg:col-span-7 lg:min-h-0 lg:p-6 xl:p-8">
         <div className="flex min-w-0 flex-1 flex-col justify-center">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <img src="/img/cs2-logo.webp" alt="Counter-Strike 2" className="h-5 w-auto opacity-90 sm:h-6" />
@@ -64,7 +57,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
             <span className="eyebrow">{t('Last updated')}: {fdate(lt.fetchedAt, lang)}</span>
           )}
         </div>
-        <h1 className="whitespace-nowrap font-display font-bold uppercase leading-[0.82] tracking-tight" style={{ fontSize: 'clamp(3.5rem, min(5.6vw, 13vh), 7.5rem)' }}>
+        <h1 className="whitespace-nowrap font-display font-bold uppercase leading-[0.82] tracking-tight" style={{ fontSize: 'clamp(3.25rem, min(4.7vw, 11vh), 7rem)' }}>
           <SplitText text="BURNAS" className="drop-shadow-[0_10px_60px_rgba(255,77,31,.35)]" charClassName="text-ember-gradient" delay={0.25} stagger={0.06} />
         </h1>
         <p className="mt-4 max-w-md text-base text-zinc-300 sm:text-lg lg:mt-3 lg:text-base"><ShinyText>{t('Counter-Strike 2 player & streamer from Lithuania')}</ShinyText></p>
@@ -88,7 +81,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
         </div>
 
         {/* Avatar */}
-        <TiltCard className="glass mx-auto aspect-square w-full max-w-[280px] shrink-0 rounded-[2rem] p-2.5 sm:w-[38%] lg:h-full lg:max-h-[340px] lg:w-auto">
+        <TiltCard className="glass mx-auto aspect-square w-full max-w-[280px] shrink-0 rounded-[2rem] p-2.5 sm:w-[38%] lg:h-full lg:max-h-[320px] lg:w-auto lg:max-w-[42%]">
           <div className="relative h-full overflow-hidden rounded-[1.6rem]">
             <img src="/img/avatar.webp" alt="Burnas" className="size-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
@@ -111,17 +104,17 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
       </div>
 
       {/* Recent matches */}
-      <div className="order-3 glass flex flex-col rounded-[1.75rem] p-4 lg:order-none lg:col-span-4 lg:row-span-3 lg:row-start-1 lg:col-start-9 lg:min-h-0">
-        <div className="mb-3 flex items-center gap-2.5">
+      <div className="order-4 glass flex flex-col rounded-[1.75rem] p-4 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1 lg:min-h-0">
+        <div className="mb-3 flex flex-wrap items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25"><Flame className="size-4" /></span>
           <h3 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-white">{t('Recent matches')}</h3>
+          <div className="ml-auto"><FormDots all={all} n={10} /></div>
         </div>
-        <div className="mb-3"><FormDots all={all} n={10} /></div>
-        <MatchList all={all} compact limit={30} onAll={() => go('matches')} className="max-h-[560px] lg:max-h-none lg:flex-1" />
+        <MatchList all={all} className="max-h-[80svh] lg:max-h-none lg:flex-1" />
       </div>
 
       {/* Ranks ribbon */}
-      <button onClick={() => go('stats')} className="order-2 glass group grid grid-cols-2 lg:order-none overflow-hidden rounded-2xl text-left md:grid-cols-4 lg:col-span-8">
+      <button onClick={() => go('stats')} className="order-2 glass group grid grid-cols-2 lg:order-none overflow-hidden rounded-2xl text-left md:grid-cols-4 lg:col-span-7">
         {stats.map((s, i) => (
           <div key={s.label} className="relative border-white/[0.06] px-5 py-3.5 transition-colors group-hover:bg-white/[0.02] md:border-l md:first:border-l-0 [&:nth-child(n+3)]:border-t md:[&:nth-child(n+3)]:border-t-0">
             <div className="eyebrow">{s.label}</div>
@@ -130,42 +123,20 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
         ))}
       </button>
 
-      {/* Crosshair */}
-      <SpotlightCard className="order-4 flex flex-col p-5 lg:order-none lg:col-span-5 lg:min-h-0" color="rgba(0,255,212,.10)">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="eyebrow !text-zinc-300">{t('Crosshair')}</span>
-          <button onClick={() => go('settings')} className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-white">{t('More')} <ArrowUpRight className="size-3" /></button>
-        </div>
-        <div className="flex min-h-0 flex-1 items-center gap-4">
-          <div className="relative grid aspect-square h-full max-h-28 min-h-20 place-items-center overflow-hidden rounded-2xl border border-white/10">
-            <img src="/img/yt/1.webp" alt="" className="absolute inset-0 size-full object-cover opacity-70" />
-            <div className="relative"><CrosshairSvg size={56} /></div>
+      {/* Premier chart */}
+      <Card pad="sm" className="order-3 lg:order-none lg:col-span-7">
+        <Tabs defaultValue="prem">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-lg bg-ember-500/15 text-ember-400 ring-1 ring-ember-500/25"><TrendingUp className="size-4" /></span>
+            <TabsList>
+              <TabsTrigger value="prem">{t('Premier rating')}</TabsTrigger>
+              <TabsTrigger value="aim">{t('Aim trends')}</TabsTrigger>
+            </TabsList>
           </div>
-          <div className="grid flex-1 grid-cols-3 gap-2 text-center">
-            {[['Length', '3'], ['Thick', '1'], ['Gap', '5']].map(([k, v]) => (
-              <div key={k} className="tile !px-2 !py-2"><div className="eyebrow !tracking-widest">{k}</div><div className="font-display text-lg font-bold text-white">{v}</div></div>
-            ))}
-          </div>
-        </div>
-        <button onClick={copy} className="mt-3 flex h-10 items-center gap-2 rounded-xl border border-[#00ffd4]/30 bg-[#00ffd4]/10 px-3 text-left transition hover:bg-[#00ffd4]/20">
-          <code className="flex-1 truncate font-mono text-[11px] text-[#00ffd4]">{CROSSHAIR_CODE}</code>
-          <span className="flex items-center gap-1 text-xs font-bold text-[#00ffd4]">{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{t(copied ? 'Copied' : 'Copy Code')}</span>
-        </button>
-      </SpotlightCard>
-
-      {/* Mouse */}
-      <SpotlightCard className="order-5 flex flex-col p-5 lg:order-none lg:col-span-3 lg:min-h-0" color="rgba(236,72,153,.12)">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="eyebrow !text-zinc-300">{t('Mouse')}</span>
-          <Mouse className="size-4 text-pink-400" />
-        </div>
-        <div className="grid flex-1 grid-cols-2 gap-2">
-          {MOUSE.rows.slice(0, 4).map(([k, v]) => (
-            <div key={k} className="tile flex flex-col justify-center !py-2"><div className="eyebrow">{t(k)}</div><div className="font-display text-xl font-bold text-white">{v}</div></div>
-          ))}
-        </div>
-      </SpotlightCard>
-
+          <TabsContent value="prem"><PremierChart all={all} short /></TabsContent>
+          <TabsContent value="aim"><AimTrends all={all} /></TabsContent>
+        </Tabs>
+      </Card>
     </Reveal>
   )
 }

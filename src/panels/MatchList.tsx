@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip } from '@/components/ui/tooltip'
 import { ScrollArea } from '@/components/fx/ScrollArea'
 import { cn } from '@/lib/utils'
+import { mapImg } from '@/data/maps'
 
 const rt = (x?: number) => (isn(x) ? (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) : '—')
 
@@ -144,10 +145,10 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
       )}
 
       {/* column header */}
-      <div className="flex items-center gap-3 border-b border-white/[0.06] px-3 pb-2">
+      <div className="flex items-center gap-2 border-b border-white/[0.06] px-2 pb-2 @[420px]:gap-3 @[420px]:px-3">
         <H k="m" cls="min-w-0 flex-1 text-left">{t('Map')}</H>
-        <H k="o" cls="w-[4.5rem] text-left">{t('Result')}</H>
-        <H k="_dl" cls="w-[4.5rem] text-right">Premier</H>
+        <H k="o" cls="w-14 text-left @[420px]:w-[4.5rem]">{t('Result')}</H>
+        <H k="_dl" cls="w-14 text-right @[420px]:w-[4.5rem]">Premier</H>
         {view === 'ov' ? (
           <>
             <H k="_kd" cls="hidden w-[5.5rem] text-right @[460px]:block">K / D / A</H>
@@ -183,25 +184,33 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
                   initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.025 }}
                   className={cn('relative overflow-hidden rounded-xl border transition-colors', isOpen ? 'border-white/10 bg-white/[0.05]' : 'border-transparent bg-white/[0.02] hover:bg-white/[0.05]')}
                 >
+                  {mapImg(m.m) && (
+                    <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-2/3 opacity-[0.13] [mask-image:linear-gradient(90deg,#000,transparent)]" style={{ backgroundImage: `url(${mapImg(m.m)})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+                  )}
                   <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: oc, boxShadow: `0 0 12px ${oc}` }} />
-                  <button onClick={() => setOpen(isOpen ? null : key)} className="flex w-full items-center gap-3 py-2.5 pl-3.5 pr-3 text-left">
+                  <button onClick={() => setOpen(isOpen ? null : key)} className="relative flex w-full items-center gap-2 py-2.5 pl-3 pr-2 text-left @[420px]:gap-3 @[420px]:pl-3.5 @[420px]:pr-3">
                     {/* map */}
-                    <span className="flex min-w-0 flex-1 items-center gap-2.5 @[360px]:gap-2.5">
-                      <span className="hidden size-8 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold uppercase @[360px]:grid" style={{ background: mapColor(m.m) + '22', color: mapColor(m.m), boxShadow: `inset 0 0 0 1px ${mapColor(m.m)}44` }}>
-                        {mapName(m.m).slice(0, 2)}
+                    <span className="flex min-w-0 flex-1 items-center gap-2 @[420px]:gap-2.5">
+                      <span className="relative block h-7 w-10 shrink-0 overflow-hidden rounded-md @[420px]:h-9 @[420px]:w-14 @[420px]:rounded-lg" style={{ boxShadow: `0 0 0 1px ${mapColor(m.m)}55` }}>
+                        {mapImg(m.m) ? (
+                          <img src={mapImg(m.m)!} alt="" loading="lazy" className="size-full object-cover" />
+                        ) : (
+                          <span className="block size-full" style={{ background: `linear-gradient(135deg, ${mapColor(m.m)}55, ${mapColor(m.m)}11)` }} />
+                        )}
+                        <span className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-white">{mapName(m.m)}</span>
+                        <span className="block truncate text-[13px] font-semibold text-white @[420px]:text-sm">{mapName(m.m)}</span>
                         <span className="block text-[11px] tabular-nums text-zinc-500">{grouped ? ftime(m.t) : `${fday(m.t, lang)} · ${ftime(m.t)}`}</span>
                       </span>
                     </span>
                     {/* score */}
-                    <span className="w-[4.5rem]">
-                      <span className="block font-display text-lg font-bold leading-tight tabular-nums" style={{ color: oc }}>{m.s ? `${m.s[0]}–${m.s[1]}` : t(m.o.toUpperCase())}</span>
+                    <span className="w-14 @[420px]:w-[4.5rem]">
+                      <span className="block font-display text-base font-bold leading-tight tabular-nums @[420px]:text-lg" style={{ color: oc }}>{m.s ? `${m.s[0]}–${m.s[1]}` : t(m.o.toUpperCase())}</span>
                       <span className="block truncate text-[10px] font-semibold" style={{ color: tg ? tg[1] : '#71717a' }}>{tg ? tg[0] : t(m.o.toUpperCase())}</span>
                     </span>
                     {/* rating */}
-                    <span className="w-[4.5rem] text-right">
+                    <span className="w-14 text-right @[420px]:w-[4.5rem]">
                       <span className="block text-sm font-bold tabular-nums" style={{ color: dl == null ? '#52525b' : dl >= 0 ? '#34d399' : '#f87171' }}>{dl == null ? '—' : sgn(dl)}</span>
                       <span className="block font-display text-[11px] font-bold tabular-nums" style={{ color: m.rt === 11 && isn(m.r) ? premColor(m.r) : '#52525b' }}>{m.rt === 11 && isn(m.r) ? fmt(m.r) : '—'}</span>
                     </span>

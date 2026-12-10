@@ -14,7 +14,7 @@ import { PanelHeader } from './PanelHeader'
 import { FormDots, MatchList } from './MatchList'
 
 /* ---------------- Premier chart ---------------- */
-function PremierChart({ all }: { all: Match[] }) {
+export function PremierChart({ all, short }: { all: Match[]; short?: boolean }) {
   const { t, lang } = useI18n()
   const [hover, setHover] = useState<number | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -25,7 +25,7 @@ function PremierChart({ all }: { all: Match[] }) {
   const mx = Math.max(...vals), mn = Math.min(...vals), last = vals[n - 1], net = last - vals[0]
   const wins = all.filter((x) => x.o === 'win').length, loss = all.filter((x) => x.o === 'loss').length
   const st = streak(all)
-  const W = 1000, H = 300, pl = 78, pr = 20, pt = 24, pb = 40, iw = W - pl - pr, ih = H - pt - pb
+  const W = 1000, H = short ? 250 : 300, pl = 78, pr = 20, pt = 24, pb = 40, iw = W - pl - pr, ih = H - pt - pb
   const ymin = Math.floor((mn - 300) / 1000) * 1000, ymax = Math.ceil((mx + 300) / 1000) * 1000
   const step = ymax - ymin > 7000 ? 2000 : 1000
   const xo = (i: number) => pl + (iw * i) / (n - 1)
@@ -54,7 +54,7 @@ function PremierChart({ all }: { all: Match[] }) {
 
   return (
     <div>
-      <div className="mb-3 grid grid-cols-3 gap-2 2xl:grid-cols-6">
+      <div className={`mb-3 grid grid-cols-3 gap-2 2xl:grid-cols-6 ${short ? 'hidden' : ''}`}>
         {tiles.map((x) => (
           <div key={x.l} className="tile !px-3 !py-1.5"><div className="eyebrow truncate">{t(x.l)}</div><div className="whitespace-nowrap font-display text-base font-bold" style={{ color: x.c }}>{x.v}</div></div>
         ))}
@@ -128,7 +128,7 @@ function Spark({ vals, col }: { vals: number[]; col: string }) {
     </svg>
   )
 }
-function AimTrends({ all }: { all: Match[] }) {
+export function AimTrends({ all }: { all: Match[] }) {
   const { t } = useI18n()
   const chron = all.slice().reverse()
   const items = AIM.map((a) => {
