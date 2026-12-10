@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react'
+import fallback from '@/data/fallback.json'
+import type { Clip, Leetify, TwitchState } from './types'
+
+export const FACEIT_PEAK = 2790
+export const CHANNEL = 'burnascs2'
+
+export function useLeetify() {
+  const [data, setData] = useState<Leetify>(fallback as unknown as Leetify)
+  const [live, setLive] = useState(false)
+  useEffect(() => {
+    let off = false
+    fetch('/api/leetify', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => { if (!off && j?.ranks) { setData(j); setLive(true) } })
+      .catch(() => {})
+    return () => { off = true }
+  }, [])
+  return { data, live }
+}
+
+export function useTwitch() {
+  const [state, setState] = useState<TwitchState | null>(null)
+  useEffect(() => {
+    let off = false
+    const load = () =>
+      fetch('/api/twitch')
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j) => { if (!off && typeof j?.live === 'boolean') setState(j) })
+        .catch(() => {})
+    load()
+    const id = setInterval(load, 60_000)
+    return () => { off = true; clearInterval(id) }
+  }, [])
+  return state
+}
+
+export function useClips() {
+  const [clips, setClips] = useState<Clip[] | null>(null)
+  useEffect(() => {
+    fetch('/api/twitch-clips')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => setClips(j?.clips || []))
+      .catch(() => setClips([]))
+  }, [])
+  return clips
+}
