@@ -5,7 +5,9 @@ export type Match = {
   trd?: number; tro?: number; flh?: number; flt?: number; ctl?: number; tl?: number
   _dl?: number | null; _kd?: number | null
 }
+export type Mate = { id: string; name: string; avatar?: string; n: number; w: number | null; l: number | null; t: number | null }
 export type Leetify = {
+  teammates?: Mate[]
   fetchedAt: string; name?: string; winrate: number; total_matches: number
   ranks: { leetify?: number; premier?: number; faceit?: number; faceit_elo?: number }
   premier_peak: number

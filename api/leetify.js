@@ -18,13 +18,32 @@ module.exports = async (req, res) => {
 
     // detailed per-match stats (kills, deaths, ADR ...) - optional, the page still works without them
     const extra = {};
+    const mates = {}; // steam64 -> { id, name, n, w, l, t }
+    const outcomeById = {};
+    (d.recent_matches || []).forEach((m) => { outcomeById[m.id] = m.outcome; });
+    const teamOf = (x) => x.initial_team_number ?? x.team_number ?? x.team ?? x.team_id ?? null;
+    let debugSample = null;
     try {
       const mr = await fetch(base + '/matches' + q, { headers });
       if (mr.ok) {
         const list = await mr.json();
         (Array.isArray(list) ? list : []).forEach((mt) => {
-          const st = (mt.stats || []).find((x) => String(x.steam64_id) === String(STEAM64)) || (mt.stats || [])[0];
+          const all = mt.stats || [];
+          const st = all.find((x) => String(x.steam64_id) === String(STEAM64)) || all[0];
           if (!st) return;
+          if (!debugSample) debugSample = { matchKeys: Object.keys(mt), statKeys: Object.keys(st) };
+          // teammates: same team as me
+          const myTeam = teamOf(st);
+          const out = outcomeById[mt.id] || mt.outcome;
+          if (myTeam != null) {
+            all.forEach((x) => {
+              if (String(x.steam64_id) === String(STEAM64) || teamOf(x) !== myTeam) return;
+              const id = String(x.steam64_id);
+              const o = (mates[id] ||= { id, name: x.name || x.player_name || x.nickname || id, n: 0, w: 0, l: 0, t: 0 });
+              o.n++;
+              if (out === 'win') o.w++; else if (out === 'loss') o.l++; else o.t++;
+            });
+          }
           extra[mt.id] = {
             k: st.total_kills, d: st.total_deaths, a: st.total_assists, adr: st.dpr, dmg: st.total_damage,
             mvp: st.mvps, hsk: st.total_hs_kills, mk: [st.multi2k, st.multi3k, st.multi4k, st.multi5k],
@@ -36,6 +55,50 @@ module.exports = async (req, res) => {
         });
       }
     } catch (e) { /* ignore */ }
+
+    let teammates = Object.values(mates).filter((o) => o.n >= 2).sort((a, b) => b.n - a.n || b.w - a.w).slice(0, 12);
+    // fallback: Leetify's own teammate list (games only, no win/loss)
+    if (!teammates.length && Array.isArray(d.recent_teammates)) {
+      teammates = d.recent_teammates.slice(0, 12).map((x) => ({
+        id: String(x.steam64_id), name: x.name || x.steam_nickname || String(x.steam64_id),
+        n: x.recent_matches_count || x.matches_count || 0, w: null, l: null, t: null,
+      }));
+    }
+
+    // Steam avatars: Steam Web API if STEAM_API_KEY is set (1 request), otherwise public profile XML (no key)
+    try {
+      const ids = teammates.map((m) => m.id).filter((id) => /^\d{17}$/.test(id));
+      const av = {};
+      if (ids.length && process.env.STEAM_API_KEY) {
+        const sr = await fetch('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=' + process.env.STEAM_API_KEY + '&steamids=' + ids.join(','));
+        if (sr.ok) {
+          const sj = await sr.json();
+          ((sj.response && sj.response.players) || []).forEach((p) => { av[p.steamid] = { img: p.avatarfull || p.avatarmedium, name: p.personaname }; });
+        }
+      } else if (ids.length) {
+        await Promise.all(ids.map(async (id) => {
+          try {
+            const xr = await fetch('https://steamcommunity.com/profiles/' + id + '/?xml=1', { signal: AbortSignal.timeout(3500) });
+            if (!xr.ok) return;
+            const x = await xr.text();
+            const img = (x.match(/<avatarFull><!\[CDATA\[(.*?)\]\]><\/avatarFull>/) || [])[1];
+            const name = (x.match(/<steamID><!\[CDATA\[(.*?)\]\]><\/steamID>/) || [])[1];
+            if (img) av[id] = { img, name };
+          } catch (e) { /* ignore */ }
+        }));
+      }
+      teammates.forEach((m) => {
+        const a = av[m.id];
+        if (!a) return;
+        m.avatar = a.img;
+        if (a.name && (!m.name || m.name === m.id)) m.name = a.name;
+      });
+    } catch (e) { /* avatars are optional */ }
+
+    if (req.query && req.query.debug) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ debugSample, teammates, profileKeys: Object.keys(d), recent_teammates: d.recent_teammates || null });
+    }
 
     const pr = (d.recent_matches || [])
       .filter((m) => m.rank_type === 11 && typeof m.rank === 'number')
@@ -55,6 +118,7 @@ module.exports = async (req, res) => {
         faceit_elo: d.ranks && d.ranks.faceit_elo,
       },
       premier_peak: peak,
+      teammates,
       rating: {
         aim: d.rating && d.rating.aim,
         positioning: d.rating && d.rating.positioning,

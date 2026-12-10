@@ -5,14 +5,20 @@ import type { Clip, Leetify, TwitchState } from './types'
 export const FACEIT_PEAK = 2790
 export const CHANNEL = 'burnascs2'
 
+const FB = fallback as unknown as Leetify
+
+// FACEIT: įrašyta ranka (keisk čia)
+export const FACEIT_ELO = 2200
+const withFaceit = (d: Leetify): Leetify => ({ ...d, ranks: { ...d.ranks, faceit_elo: FACEIT_ELO, faceit: undefined } })
+
 export function useLeetify() {
-  const [data, setData] = useState<Leetify>(fallback as unknown as Leetify)
+  const [data, setData] = useState<Leetify>(withFaceit(FB))
   const [live, setLive] = useState(false)
   useEffect(() => {
     let off = false
     fetch('/api/leetify', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => { if (!off && j?.ranks) { setData(j); setLive(true) } })
+      .then((j) => { if (!off && j?.ranks) { setData(withFaceit(j)); setLive(true) } })
       .catch(() => {})
     return () => { off = true }
   }, [])

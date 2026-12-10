@@ -201,6 +201,16 @@ const LT: Record<string, string> = {
   'Swipe to switch tabs': 'Braukite, kad perjungtumėte',
   'Press 1–7 to switch tabs': 'Spauskite 1–7 skirtukams perjungti',
   'Socials': 'Socialiniai tinklai',
+  'Today': 'Šiandien',
+  'Yesterday': 'Vakar',
+  'Form': 'Forma',
+  'last {n}': 'paskutiniai {n}',
+  'Best match': 'Geriausias mačas',
+  Teammates: 'Komandos draugai',
+  'No teammate data yet': 'Komandos draugų duomenų dar nėra',
+  W: 'P',
+  L: 'L',
+  T: 'Ly',
 }
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: string, vars?: Record<string, string | number>) => string }

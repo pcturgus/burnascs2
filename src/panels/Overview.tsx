@@ -1,8 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, Check, Copy, Heart, Mouse, TrendingUp } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Flame, Heart, Mouse } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
-import { fdate, fmt, isn, lvlColor, lvlFromElo, premColor, sgn } from '@/lib/format'
+import { fdate, lvlColor, lvlFromElo, premColor } from '@/lib/format'
 import type { Leetify, TwitchState } from '@/lib/types'
 import { CROSSHAIR_CODE, LINKS, MOUSE, RIVE_SRC } from '@/data/content'
 import { SplitText } from '@/components/fx/SplitText'
@@ -20,37 +20,12 @@ import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useToast } from '@/components/ui/toast'
 import { CrosshairSvg } from './SettingsPanel'
+import { FormDots, MatchList } from './MatchList'
+import { prepRows } from '@/lib/matches'
+import { useMemo as useMemo2 } from 'react'
 import type { TabId } from '@/App'
 
 const RiveBadge = lazy(() => import('@/components/fx/RiveBadge'))
-
-function MiniPremier({ lt }: { lt: Leetify }) {
-  const pm = useMemo(() => (lt.recent_matches || []).filter((x) => x.rt === 11 && isn(x.r)).slice(0, 40).reverse(), [lt])
-  if (pm.length < 2) return null
-  const v = pm.map((x) => x.r as number)
-  const mn = Math.min(...v), mx = Math.max(...v), rg = mx - mn || 1
-  const W = 300, H = 90
-  const pts = v.map((y, i) => [(i * W) / (v.length - 1), H - 6 - ((y - mn) / rg) * (H - 12)])
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
-  const net = v[v.length - 1] - v[0]
-  const c = premColor(v[v.length - 1])
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-end justify-between">
-        <div>
-          <div className="eyebrow">{pm.length} · Premier</div>
-          <div className="font-display text-2xl font-bold" style={{ color: c }}>{fmt(v[v.length - 1])}</div>
-        </div>
-        <div className="font-display text-lg font-bold" style={{ color: net >= 0 ? '#34d399' : '#f87171' }}>{sgn(net)}</div>
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-2 min-h-[60px] w-full flex-1">
-        <defs><linearGradient id="mp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".35" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
-        <motion.path d={`${d} L${W} ${H} L0 ${H} Z`} fill="url(#mp)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }} />
-        <motion.path d={d} fill="none" stroke={c} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.8, delay: 0.4, ease: [0.65, 0, 0.35, 1] }} />
-      </svg>
-    </div>
-  )
-}
 
 export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; go: (t: TabId) => void }) {
   const { t, lang } = useI18n()
@@ -59,6 +34,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
   const prem = lt.ranks.premier || 0
   const elo = lt.ranks.faceit_elo || 0
   const lvl = lt.ranks.faceit || lvlFromElo(elo)
+  const all = useMemo2(() => prepRows(lt), [lt])
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(CROSSHAIR_CODE); setCopied(true); toast(t('Crosshair code copied to clipboard!')); setTimeout(() => setCopied(false), 1800) }
@@ -73,9 +49,10 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
   ]
 
   return (
-    <Reveal className="grid gap-3 lg:h-full lg:min-h-[620px] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_minmax(0,0.72fr)] lg:gap-4">
+    <Reveal className="grid gap-3 lg:h-full lg:min-h-[620px] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_minmax(0,0.62fr)] lg:gap-4">
       {/* Hero */}
-      <div className="relative flex flex-col justify-center overflow-hidden rounded-[1.75rem] p-5 sm:p-8 lg:col-span-8 lg:p-10">
+      <div className="order-1 relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-5 lg:order-none sm:flex-row sm:items-center sm:p-8 lg:col-span-8 lg:min-h-0 lg:p-6 xl:p-8">
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <img src="/img/cs2-logo.webp" alt="Counter-Strike 2" className="h-5 w-auto opacity-90 sm:h-6" />
           <span className="h-4 w-px bg-white/15" />
@@ -87,18 +64,18 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
             <span className="eyebrow">{t('Last updated')}: {fdate(lt.fetchedAt, lang)}</span>
           )}
         </div>
-        <h1 className="font-display font-bold uppercase leading-[0.82] tracking-tight" style={{ fontSize: 'clamp(4rem, min(11vw, 17vh), 10rem)' }}>
+        <h1 className="whitespace-nowrap font-display font-bold uppercase leading-[0.82] tracking-tight" style={{ fontSize: 'clamp(3.5rem, min(5.6vw, 13vh), 7.5rem)' }}>
           <SplitText text="BURNAS" className="drop-shadow-[0_10px_60px_rgba(255,77,31,.35)]" charClassName="text-ember-gradient" delay={0.25} stagger={0.06} />
         </h1>
-        <p className="mt-4 max-w-md text-base text-zinc-300 sm:text-lg"><ShinyText>{t('Counter-Strike 2 player & streamer from Lithuania')}</ShinyText></p>
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <p className="mt-4 max-w-md text-base text-zinc-300 sm:text-lg lg:mt-3 lg:text-base"><ShinyText>{t('Counter-Strike 2 player & streamer from Lithuania')}</ShinyText></p>
+        <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3 lg:mt-5">
           <Magnet>
-            <Button asChild variant="twitch" size="lg">
+            <Button asChild variant="twitch" size="lg" className="lg:h-11 lg:px-5">
               <a href={LINKS.twitch} target="_blank" rel="noopener">{tw?.live ? <LiveLottie className="-ml-1 size-6" /> : <BrandIcon name="twitch" />}{t('Watch live')}</a>
             </Button>
           </Magnet>
-          <Magnet><ShimmerButton href={LINKS.donate} className="h-12 px-6 text-base"><Heart className="size-4 fill-current" /> {t('DONATE')}</ShimmerButton></Magnet>
-          <div className="flex items-center gap-1.5 lg:ml-2">
+          <Magnet><ShimmerButton href={LINKS.donate} className="h-12 px-6 text-base lg:h-11 lg:px-5"><Heart className="size-4 fill-current" /> {t('DONATE')}</ShimmerButton></Magnet>
+          <div className="short-hide flex items-center gap-1.5 lg:ml-2">
             {(['youtube', 'steam', 'x', 'discord'] as const).map((n) => (
               <Tooltip key={n} content={n === 'x' ? 'X' : n[0].toUpperCase() + n.slice(1)}>
                 <a href={LINKS[n]} target="_blank" rel="noopener" aria-label={n} className="grid size-11 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:-translate-y-0.5 hover:border-white/25 hover:text-white">
@@ -108,11 +85,10 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
             ))}
           </div>
         </div>
-      </div>
+        </div>
 
-      {/* Avatar */}
-      <div className="flex items-center justify-center lg:col-span-4 lg:min-h-0">
-        <TiltCard className="glass aspect-square w-full max-w-[300px] rounded-[2rem] p-2.5 sm:max-w-[340px] lg:h-full lg:max-h-[420px] lg:w-auto lg:max-w-full">
+        {/* Avatar */}
+        <TiltCard className="glass mx-auto aspect-square w-full max-w-[280px] shrink-0 rounded-[2rem] p-2.5 sm:w-[38%] lg:h-full lg:max-h-[340px] lg:w-auto">
           <div className="relative h-full overflow-hidden rounded-[1.6rem]">
             <img src="/img/avatar.webp" alt="Burnas" className="size-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
@@ -134,8 +110,18 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
         </TiltCard>
       </div>
 
+      {/* Recent matches */}
+      <div className="order-3 glass flex flex-col rounded-[1.75rem] p-4 lg:order-none lg:col-span-4 lg:row-span-3 lg:row-start-1 lg:col-start-9 lg:min-h-0">
+        <div className="mb-3 flex items-center gap-2.5">
+          <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25"><Flame className="size-4" /></span>
+          <h3 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-white">{t('Recent matches')}</h3>
+        </div>
+        <div className="mb-3"><FormDots all={all} n={10} /></div>
+        <MatchList all={all} compact limit={30} onAll={() => go('matches')} className="max-h-[560px] lg:max-h-none lg:flex-1" />
+      </div>
+
       {/* Ranks ribbon */}
-      <button onClick={() => go('stats')} className="glass group grid grid-cols-2 overflow-hidden rounded-2xl text-left md:grid-cols-4 lg:col-span-12">
+      <button onClick={() => go('stats')} className="order-2 glass group grid grid-cols-2 lg:order-none overflow-hidden rounded-2xl text-left md:grid-cols-4 lg:col-span-8">
         {stats.map((s, i) => (
           <div key={s.label} className="relative border-white/[0.06] px-5 py-3.5 transition-colors group-hover:bg-white/[0.02] md:border-l md:first:border-l-0 [&:nth-child(n+3)]:border-t md:[&:nth-child(n+3)]:border-t-0">
             <div className="eyebrow">{s.label}</div>
@@ -145,7 +131,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
       </button>
 
       {/* Crosshair */}
-      <SpotlightCard className="flex flex-col p-5 lg:col-span-5 lg:min-h-0" color="rgba(0,255,212,.10)">
+      <SpotlightCard className="order-4 flex flex-col p-5 lg:order-none lg:col-span-5 lg:min-h-0" color="rgba(0,255,212,.10)">
         <div className="mb-3 flex items-center justify-between">
           <span className="eyebrow !text-zinc-300">{t('Crosshair')}</span>
           <button onClick={() => go('settings')} className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-white">{t('More')} <ArrowUpRight className="size-3" /></button>
@@ -168,7 +154,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
       </SpotlightCard>
 
       {/* Mouse */}
-      <SpotlightCard className="flex flex-col p-5 lg:col-span-3 lg:min-h-0" color="rgba(236,72,153,.12)">
+      <SpotlightCard className="order-5 flex flex-col p-5 lg:order-none lg:col-span-3 lg:min-h-0" color="rgba(236,72,153,.12)">
         <div className="mb-3 flex items-center justify-between">
           <span className="eyebrow !text-zinc-300">{t('Mouse')}</span>
           <Mouse className="size-4 text-pink-400" />
@@ -180,16 +166,6 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
         </div>
       </SpotlightCard>
 
-      {/* Premier trend */}
-      <SpotlightCard className="cursor-pointer p-5 lg:col-span-4 lg:min-h-0">
-        <button onClick={() => go('matches')} className="flex h-full w-full flex-col text-left">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="eyebrow !text-zinc-300">{t('Premier trend')}</span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400"><TrendingUp className="size-3.5" />{t('All matches')}</span>
-          </div>
-          <div className="min-h-0 flex-1"><MiniPremier lt={lt} /></div>
-        </button>
-      </SpotlightCard>
     </Reveal>
   )
 }
