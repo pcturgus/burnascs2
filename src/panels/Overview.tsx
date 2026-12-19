@@ -14,8 +14,13 @@ import { Magnet } from '@/components/fx/Magnet'
 import { BrandIcon } from '@/components/fx/BrandIcon'
 import { LiveLottie } from '@/components/fx/LiveLottie'
 import { ShinyText } from '@/components/fx/ShinyText'
+import { LightRays } from '@/components/magicui/light-rays'
+import { Ripple } from '@/components/magicui/ripple'
+import { ShineBorder } from '@/components/magicui/shine-border'
+import { WordRotate } from '@/components/magicui/word-rotate'
 import { Reveal } from '@/components/fx/Reveal'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { Tooltip } from '@/components/ui/tooltip'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -58,9 +63,9 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
     <Reveal className="grid gap-3 lg:h-full lg:min-h-[620px] lg:grid-cols-12 lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-4">
       {/* Hero card */}
       <div className="glass relative overflow-hidden rounded-[1.75rem] p-5 sm:p-6 lg:col-span-7">
-        <div className="pointer-events-none absolute -left-24 -top-28 size-80 rounded-full bg-ember-500/25 blur-[90px]" />
-        <div className="pointer-events-none absolute -bottom-32 right-10 size-72 rounded-full bg-fuchsia-600/10 blur-[90px]" />
-        <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -left-24 -top-28 size-80 rounded-full bg-ember-500/20 blur-[90px]" />
+        <LightRays color="rgba(255, 110, 50, 0.22)" count={8} blur={40} speed={12} length="85%" />
+        <ShineBorder borderWidth={1} duration={16} shineColor={['#ff4d1f', '#ffb38a', '#a855f7']} />
 
         {/* small avatar on phones */}
         <img src="/img/avatar.webp" alt="Burnas" className="absolute right-4 top-4 size-[4.5rem] rounded-2xl object-cover ring-1 ring-white/15 sm:hidden" />
@@ -81,10 +86,19 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
             <h1 className="whitespace-nowrap font-display font-bold uppercase leading-[0.85] tracking-tight" style={{ fontSize: 'clamp(3.25rem, min(5vw, 10vh), 6.5rem)' }}>
               <SplitText text="BURNAS" className="drop-shadow-[0_10px_60px_rgba(255,77,31,.35)]" charClassName="text-ember-gradient" delay={0.25} stagger={0.06} />
             </h1>
-            <p className="mt-3 max-w-md text-sm text-zinc-300 sm:text-base"><ShinyText>{t('Counter-Strike 2 player & streamer from Lithuania')}</ShinyText></p>
+            <div className="mt-1 flex items-center gap-x-1.5 whitespace-nowrap text-sm sm:text-base">
+              <ShinyText className="text-zinc-300">Counter-Strike 2</ShinyText>
+              <span className="text-zinc-600">·</span>
+              <WordRotate
+                words={lang === 'lt' ? ['žaidėjas', 'streameris', 'turinio kūrėjas', 'iš Lietuvos 🇱🇹'] : ['player', 'streamer', 'content creator', 'from Lithuania 🇱🇹']}
+                duration={2600}
+                className="font-semibold text-ember-400"
+                motionProps={{ initial: { opacity: 0, y: 14, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, exit: { opacity: 0, y: -14, filter: 'blur(6px)' }, transition: { duration: 0.35, ease: 'easeOut' } }}
+              />
+            </div>
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <Magnet>
-                <Button asChild variant="twitch" className="h-11 px-5">
+                <Button asChild variant="twitch" className={cn('h-11 px-5', tw?.live && 'animate-pulsate [--distance:10px] [--duration:1.6s] [--pulse-color:rgba(145,70,255,.45)]')}>
                   <a href={LINKS.twitch} target="_blank" rel="noopener">{tw?.live ? <LiveLottie className="-ml-1 size-6" /> : <BrandIcon name="twitch" />}{t('Watch live')}</a>
                 </Button>
               </Magnet>
@@ -102,13 +116,16 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
           </div>
 
           {/* big avatar from tablet up */}
-          <TiltCard className="glass hidden shrink-0 rounded-[1.6rem] p-2 sm:block">
+          <div className="relative hidden shrink-0 sm:block">
+          <Ripple mainCircleSize={170} numCircles={5} mainCircleOpacity={0.5} className="-inset-24 [mask-image:radial-gradient(circle,white_35%,transparent_70%)]" />
+          <TiltCard className="glass relative rounded-[1.6rem] p-2">
             <div className="relative size-40 overflow-hidden rounded-[1.25rem] md:size-48 xl:size-[min(15rem,26vh)]">
               <img src="/img/avatar.webp" alt="Burnas" className="size-full object-cover" />
               {RIVE_SRC && <Suspense fallback={null}><RiveBadge src={RIVE_SRC} className="absolute right-2 top-2 size-14" /></Suspense>}
             </div>
             <BorderBeam size={200} duration={8} />
           </TiltCard>
+          </div>
         </div>
       </div>
 
@@ -143,7 +160,8 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
       </Card>
 
       {/* Recent matches */}
-      <div className="glass flex flex-col rounded-[1.75rem] p-4 lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1 lg:min-h-0">
+      <div className="glass relative flex flex-col rounded-[1.75rem] p-4 lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1 lg:min-h-0">
+        <ShineBorder borderWidth={1} duration={20} shineColor={['#34d399', '#22d3ee']} className="opacity-60" />
         <div className="mb-3 flex items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25"><Flame className="size-4" /></span>
           <h3 className="whitespace-nowrap font-display text-sm font-bold uppercase tracking-[0.12em] text-white">{t('Recent matches')}</h3>

@@ -1,22 +1,18 @@
-// React Bits — Spotlight Card (mouse-follow glow) + Aceternity-style glass
-import { useRef } from 'react'
+// Magic UI — Magic Card (mouse-follow gradient border + glow), glass theme
+import { MagicCard } from '@/components/magicui/magic-card'
 import { cn } from '@/lib/utils'
 
-export function SpotlightCard({ children, className, color = 'rgba(255,77,31,0.16)' }: { children: React.ReactNode; className?: string; color?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
+export function SpotlightCard({ children, className, color = 'rgba(255,77,31,0.14)', from = '#ff4d1f', to = '#ffb38a' }: { children: React.ReactNode; className?: string; color?: string; from?: string; to?: string }) {
   return (
-    <div
-      ref={ref}
-      onMouseMove={(e) => {
-        const r = ref.current!.getBoundingClientRect()
-        ref.current!.style.setProperty('--mx', `${e.clientX - r.left}px`)
-        ref.current!.style.setProperty('--my', `${e.clientY - r.top}px`)
-      }}
-      className={cn('group/spot glass relative overflow-hidden rounded-3xl', className)}
-      style={{ '--spot': color } as React.CSSProperties}
+    <MagicCard
+      gradientSize={280}
+      gradientColor={color}
+      gradientOpacity={1}
+      gradientFrom={from}
+      gradientTo={to}
+      className={cn('rounded-3xl shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_20px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-xl', className)}
     >
-      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/spot:opacity-100" style={{ background: 'radial-gradient(520px circle at var(--mx) var(--my), var(--spot), transparent 45%)' }} />
       {children}
-    </div>
+    </MagicCard>
   )
 }

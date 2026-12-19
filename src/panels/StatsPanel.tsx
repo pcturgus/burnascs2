@@ -10,24 +10,20 @@ import { NumberTicker } from '@/components/fx/NumberTicker'
 import { BrandIcon } from '@/components/fx/BrandIcon'
 import { Marquee } from '@/components/fx/Marquee'
 import { Reveal } from '@/components/fx/Reveal'
+import { AnimatedCircularProgressBar } from '@/components/magicui/animated-circular-progress-bar'
 import { Badge } from '@/components/ui/badge'
 import { PanelHeader } from './PanelHeader'
 
 const PREM_COLORS = ['#b0c3d9', '#5e98d9', '#4b69ff', '#8847ff', '#d32ce6', '#eb4b4b', '#e4ae39']
 
+// Magic UI — Animated Circular Progress Bar
 function Ring({ value, color, label }: { value: number; color: string; label: string }) {
-  const r = 42, c = 2 * Math.PI * r
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative size-24 lg:size-[5.5rem] xl:size-24 2xl:size-28">
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-          <circle cx="50" cy="50" r={r} stroke="rgba(255,255,255,.07)" strokeWidth="7" fill="none" />
-          <motion.circle cx="50" cy="50" r={r} stroke={color} strokeWidth="7" fill="none" strokeLinecap="round" strokeDasharray={c}
-            initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.min(100, value) / 100) }}
-            transition={{ duration: 1.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} style={{ filter: `drop-shadow(0 0 8px ${color}88)` }} />
-        </svg>
-        <div className="absolute inset-0 grid place-items-center font-display text-xl font-bold text-white xl:text-2xl"><NumberTicker value={value} decimals={1} /></div>
-      </div>
+      <AnimatedCircularProgressBar
+        value={Math.round(value)} gaugePrimaryColor={color} gaugeSecondaryColor="rgba(255,255,255,0.07)"
+        className="size-24 font-display text-xl font-bold text-white lg:size-[5.5rem] xl:size-24 2xl:size-28"
+      />
       <div className="eyebrow !text-zinc-300">{label}</div>
     </div>
   )

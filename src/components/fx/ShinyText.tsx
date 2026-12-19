@@ -1,13 +1,7 @@
-// React Bits — Shiny Text
+// Magic UI — Animated Shiny Text
+import { AnimatedShinyText } from '@/components/magicui/animated-shiny-text'
 import { cn } from '@/lib/utils'
 
 export function ShinyText({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span
-      className={cn('animate-shine bg-clip-text text-transparent', className)}
-      style={{ backgroundImage: 'linear-gradient(110deg, rgba(255,255,255,.55) 35%, #fff 50%, rgba(255,255,255,.55) 65%)', backgroundSize: '200% 100%' }}
-    >
-      {children}
-    </span>
-  )
+  return <AnimatedShinyText shimmerWidth={140} className={cn('mx-0 max-w-none text-zinc-400 [--shiny-color:#fff]', className)}>{children}</AnimatedShinyText>
 }

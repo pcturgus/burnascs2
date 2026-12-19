@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { HyperText } from '@/components/magicui/hyper-text'
 
 export function PanelHeader({ index, eyebrow, title, accent, right }: { index: string; eyebrow: string; title: string; accent: string; right?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -22,7 +23,7 @@ export function PanelHeader({ index, eyebrow, title, accent, right }: { index: s
           <span className="ph-line h-px w-8" style={{ background: accent }} />
           <span className="eyebrow">{eyebrow}</span>
         </div>
-        <h2 className="ph-in font-display text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">{title}</h2>
+        <HyperText as="h2" duration={700} delay={150} animateOnHover className="ph-in py-0 font-display text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">{title}</HyperText>
       </div>
       {right && <div className="ph-in relative ml-auto flex items-center gap-2">{right}</div>}
     </div>
