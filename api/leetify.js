@@ -23,6 +23,7 @@ module.exports = async (req, res) => {
     (d.recent_matches || []).forEach((m) => { outcomeById[m.id] = m.outcome; });
     const teamOf = (x) => x.initial_team_number ?? x.team_number ?? x.team ?? x.team_id ?? null;
     let debugSample = null;
+    let rawMatch = null, statsCount = [];
     try {
       const mr = await fetch(base + '/matches' + q, { headers });
       if (mr.ok) {
@@ -32,6 +33,8 @@ module.exports = async (req, res) => {
           const st = all.find((x) => String(x.steam64_id) === String(STEAM64)) || all[0];
           if (!st) return;
           if (!debugSample) debugSample = { matchKeys: Object.keys(mt), statKeys: Object.keys(st) };
+          if (!rawMatch) rawMatch = { ...mt, stats: [st] };
+          if (statsCount.length < 10) statsCount.push(all.length);
           // teammates: same team as me
           const myTeam = teamOf(st);
           const out = outcomeById[mt.id] || mt.outcome;
@@ -95,6 +98,14 @@ module.exports = async (req, res) => {
       });
     } catch (e) { /* avatars are optional */ }
 
+    if (req.query && req.query.debug === 'full') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({
+        profile: { ...d, recent_matches: (d.recent_matches || []).slice(0, 1), recent_teammates: (d.recent_teammates || []).slice(0, 3) },
+        recentMatchesCount: (d.recent_matches || []).length,
+        matchesEndpoint: { statsPerMatch: statsCount, sample: rawMatch },
+      });
+    }
     if (req.query && req.query.debug) {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ debugSample, teammates, profileKeys: Object.keys(d), recent_teammates: d.recent_teammates || null });
