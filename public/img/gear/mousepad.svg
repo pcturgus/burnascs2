@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<defs>
+ <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a414c"/><stop offset=".5" stop-color="#1b2027"/><stop offset="1" stop-color="#0d1014"/></linearGradient>
+ <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <radialGradient id="sh" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="200" cy="230" rx="190" ry="36" fill="url(#sh)"/>
+<g transform="matrix(0.85 0 -0.4 0.52 105 96)">
+ <rect x="-6" y="0" width="340" height="230" rx="16" fill="#07090b" transform="translate(0 12)"/>
+ <rect x="-6" y="0" width="340" height="230" rx="16" fill="url(#pad)"/>
+ <rect x="2" y="8" width="324" height="214" rx="11" fill="none" stroke="#8592a3" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="5 4"/>
+ <rect x="-6" y="0" width="340" height="230" rx="16" fill="url(#sheen)"/>
+ <text x="296" y="206" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#5d6876" text-anchor="end">QcK HEAVY</text>
+</g>
+</svg>

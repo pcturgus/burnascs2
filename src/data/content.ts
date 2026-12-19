@@ -33,15 +33,15 @@ export const VIDEO_ADV: [string, string][] = [
 
 // Each piece of gear is shown like a CS2 inventory item with a rarity colour.
 export const GEAR = [
-  { kind: 'Mouse', name: 'Logitech G Pro X Superlight 2', img: '/img/gear/mouse.webp', glow: '#eb4b4b', rarity: 'Covert' },
-  { kind: 'Keyboard', name: 'Razer Huntsman Mini Mercury', img: '/img/gear/keyboard.webp', glow: '#d32ce6', rarity: 'Classified' },
-  { kind: 'Headset', name: 'Logitech G Pro X2 Lightspeed', img: '/img/gear/headset.webp', glow: '#8847ff', rarity: 'Restricted' },
-  { kind: 'Monitor', name: 'ASUS VG259QM 240Hz', img: '/img/gear/monitor.webp', glow: '#d32ce6', rarity: 'Classified' },
-  { kind: 'Mousepad', name: 'SteelSeries QcK Heavy', img: '/img/gear/mousepad.webp', glow: '#4b69ff', rarity: 'Mil-Spec' },
+  { kind: 'Mouse', name: 'Logitech G Pro X Superlight 2', img: '/img/gear/mouse.svg', glow: '#eb4b4b', rarity: 'Covert' },
+  { kind: 'Keyboard', name: 'Razer Huntsman Mini Mercury', img: '/img/gear/keyboard.svg', glow: '#d32ce6', rarity: 'Classified' },
+  { kind: 'Headset', name: 'Logitech G Pro X2 Lightspeed', img: '/img/gear/headset.svg', glow: '#8847ff', rarity: 'Restricted' },
+  { kind: 'Monitor', name: 'ASUS VG259QM 240Hz', img: '/img/gear/monitor.svg', glow: '#d32ce6', rarity: 'Classified' },
+  { kind: 'Mousepad', name: 'SteelSeries QcK Heavy', img: '/img/gear/mousepad.svg', glow: '#4b69ff', rarity: 'Mil-Spec' },
 ]
 export const PC = [
-  { kind: 'Processor', name: 'AMD Ryzen 7 5800X3D', img: '/img/gear/cpu.webp', glow: '#e4ae39', rarity: '★ Contraband' },
-  { kind: 'Graphics Card', name: 'NVIDIA RTX 3060 Ti', img: '/img/gear/gpu.webp', glow: '#eb4b4b', rarity: 'Covert' },
+  { kind: 'Processor', name: 'AMD Ryzen 7 5800X3D', img: '/img/gear/cpu.svg', glow: '#e4ae39', rarity: '★ Contraband' },
+  { kind: 'Graphics Card', name: 'NVIDIA RTX 3060 Ti', img: '/img/gear/gpu.svg', glow: '#eb4b4b', rarity: 'Covert' },
 ]
 
 // YouTube: id = YouTube video ID

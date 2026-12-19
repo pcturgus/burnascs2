@@ -102,7 +102,7 @@ export function SettingsPanel() {
         <SpotlightCard className="flex flex-col p-5 lg:col-span-5" color="rgba(236,72,153,.12)">
           <CardTitle className="mb-3" icon={<Mouse />}>{t('Mouse')}</CardTitle>
           <div className="mb-3 flex items-center gap-4 rounded-md bg-gradient-to-r from-pink-500/10 to-transparent p-3 lg:min-h-0 lg:flex-1">
-            <motion.img src="/img/gear/mouse.webp" alt={MOUSE.name} className="h-16 w-auto drop-shadow-[0_8px_20px_rgba(236,72,153,.4)] xl:h-20" whileHover={{ rotate: -8, scale: 1.08 }} />
+            <motion.img src="/img/gear/mouse.svg" alt={MOUSE.name} className="h-16 w-auto drop-shadow-[0_8px_20px_rgba(236,72,153,.4)] xl:h-20" whileHover={{ rotate: -8, scale: 1.08 }} />
             <div><div className="font-bold text-white">{MOUSE.name}</div><div className="eyebrow">eDPI 880</div></div>
           </div>
           <Tiles rows={MOUSE.rows} />
