@@ -7,10 +7,10 @@ export function ShimmerButton({ children, className, href }: { children: React.R
       href={href}
       target="_blank"
       rel="noopener"
-      style={{ '--spread': '90deg', '--shimmer-color': '#fff3e0', '--radius': '0.75rem', '--speed': '2.6s', '--cut': '0.07em', '--bg': 'linear-gradient(110deg,#ff2d6f,#ff4d1f 45%,#ff9a3d)' } as React.CSSProperties}
+      style={{ '--spread': '90deg', '--shimmer-color': '#ffffff', '--radius': '0.375rem', '--speed': '2.6s', '--cut': '0.07em', '--bg': 'linear-gradient(110deg,#a8721d,#e0a23a 50%,#f2c46e)' } as React.CSSProperties}
       className={cn(
-        'group relative z-0 inline-flex h-10 cursor-pointer items-center justify-center gap-2 overflow-hidden whitespace-nowrap border border-white/10 px-5 text-sm font-extrabold tracking-wide text-white [border-radius:var(--radius)] [background:var(--bg)]',
-        'transform-gpu shadow-[0_10px_40px_-10px_#ff4d1f] transition-transform duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-px',
+        'group relative z-0 inline-flex h-10 cursor-pointer items-center justify-center gap-2 overflow-hidden whitespace-nowrap border border-white/10 px-5 font-display text-[15px] font-bold uppercase tracking-wide text-[#1a1206] [border-radius:var(--radius)] [background:var(--bg)]',
+        'transform-gpu shadow-[0_10px_36px_-12px_#e0a23a] transition-transform duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-px',
         className,
       )}
     >

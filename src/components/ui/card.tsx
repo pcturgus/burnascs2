@@ -2,12 +2,12 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
-const cardVariants = cva('relative rounded-3xl text-card-foreground', {
+const cardVariants = cva('relative rounded-lg text-card-foreground', {
   variants: {
     variant: {
       glass: 'glass',
       solid: 'bg-zinc-950/80 border border-white/10',
-      inset: 'rounded-2xl bg-black/30 border border-white/[0.06]',
+      inset: 'rounded-md bg-black/30 border border-white/[0.06]',
     },
     pad: { none: '', sm: 'p-4', default: 'p-5 sm:p-6', lg: 'p-6 sm:p-8' },
   },

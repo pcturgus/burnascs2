@@ -34,7 +34,7 @@ function CrosshairPreview() {
       onPointerMove={(e) => { if (e.pointerType !== 'mouse') return; const r = ref.current!.getBoundingClientRect(); x.set(e.clientX - r.left - r.width / 2); y.set(e.clientY - r.top - r.height / 2) }}
       onPointerLeave={() => { x.set(0); y.set(0) }}
       onClick={() => setBg((b) => (b + 1) % BGS.length)}
-      className="relative aspect-[4/3] w-full cursor-none overflow-hidden rounded-2xl border border-white/10 lg:aspect-auto lg:h-full"
+      className="relative aspect-[4/3] w-full cursor-none overflow-hidden rounded-md border border-white/10 lg:aspect-auto lg:h-full"
     >
       <AnimatePresence mode="popLayout">
         <motion.img key={bg} src={BGS[bg]} alt="" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="absolute inset-0 size-full object-cover" />
@@ -101,7 +101,7 @@ export function SettingsPanel() {
         {/* Mouse */}
         <SpotlightCard className="flex flex-col p-5 lg:col-span-5" color="rgba(236,72,153,.12)">
           <CardTitle className="mb-3" icon={<Mouse />}>{t('Mouse')}</CardTitle>
-          <div className="mb-3 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-pink-500/10 to-transparent p-3 lg:min-h-0 lg:flex-1">
+          <div className="mb-3 flex items-center gap-4 rounded-md bg-gradient-to-r from-pink-500/10 to-transparent p-3 lg:min-h-0 lg:flex-1">
             <motion.img src="/img/gear/mouse.webp" alt={MOUSE.name} className="h-16 w-auto drop-shadow-[0_8px_20px_rgba(236,72,153,.4)] xl:h-20" whileHover={{ rotate: -8, scale: 1.08 }} />
             <div><div className="font-bold text-white">{MOUSE.name}</div><div className="eyebrow">eDPI 880</div></div>
           </div>

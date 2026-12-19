@@ -1,7 +1,7 @@
 // React Bits — Click Spark (global)
 import { useEffect, useRef } from 'react'
 
-export function ClickSpark({ color = '#ff7a3d', count = 8, radius = 22, duration = 420 }) {
+export function ClickSpark({ color = '#eab35a', count = 8, radius = 22, duration = 420 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current!

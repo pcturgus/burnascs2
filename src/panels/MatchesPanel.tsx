@@ -188,7 +188,7 @@ function MateAvatar({ src, color }: { src?: string; color: string }) {
   )
 }
 
-const MATE_COLORS = ['#ff7a3d', '#22d3ee', '#a78bfa', '#34d399', '#f472b6', '#facc15', '#60a5fa', '#fb7185']
+const MATE_COLORS = ['#eab35a', '#22d3ee', '#a78bfa', '#34d399', '#f472b6', '#facc15', '#60a5fa', '#fb7185']
 function Teammates({ mates }: { mates: Mate[] }) {
   const { t } = useI18n()
   if (!mates.length) return <div className="grid flex-1 place-items-center py-8 text-center text-xs text-zinc-500">{t('No teammate data yet')}</div>
@@ -277,7 +277,7 @@ function FormSummary({ all, mates }: { all: Match[]; mates: Mate[] }) {
         ))}
       </div>
       {best && (
-        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-amber-400/20 bg-gradient-to-r from-amber-400/10 to-transparent px-3 py-2.5 ">
+        <div className="mt-3 flex items-center gap-3 rounded-md border border-amber-400/20 bg-gradient-to-r from-amber-400/10 to-transparent px-3 py-2.5 ">
           <Trophy className="size-5 shrink-0 text-amber-400" />
           <div className="min-w-0 flex-1">
             <div className="eyebrow !text-amber-300/80">{t('Best match')}</div>

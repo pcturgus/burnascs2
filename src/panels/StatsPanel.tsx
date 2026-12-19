@@ -113,7 +113,7 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
         <SpotlightCard className="flex flex-col p-5 lg:col-span-4">
           <div className="flex items-center gap-2"><Target className="size-4 text-ember-400" /><span className="eyebrow !text-zinc-300">Leetify</span></div>
           <div className="flex flex-1 flex-wrap items-center justify-around gap-2 pt-3 lg:flex-nowrap">
-            <Ring value={ra.aim || 0} color="#ff7a3d" label={t('Aim')} />
+            <Ring value={ra.aim || 0} color="#eab35a" label={t('Aim')} />
             <Ring value={ra.positioning || 0} color="#22d3ee" label={t('Positioning')} />
             <Ring value={ra.utility || 0} color="#34d399" label={t('Utility')} />
           </div>
@@ -121,7 +121,7 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-8 lg:grid-rows-2 lg:gap-4">
           {skills.map((s, i) => (
-            <div key={s.k} className="glass flex flex-col justify-center rounded-2xl p-3.5">
+            <div key={s.k} className="glass flex flex-col justify-center rounded-md p-3.5">
               <div className="eyebrow truncate">{t(s.k)}</div>
               <div className="mt-1 font-display text-xl font-bold text-white xl:text-2xl"><NumberTicker value={s.v} decimals={s.d} />{s.u}</div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
@@ -131,7 +131,7 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
           ))}
         </div>
 
-        <div className="glass flex items-center overflow-hidden rounded-2xl py-3 lg:col-span-12">
+        <div className="glass flex items-center overflow-hidden rounded-md py-3 lg:col-span-12">
           <div className="hidden shrink-0 border-r border-white/[0.06] px-5 sm:block">
             <div className="eyebrow">{t('Medals')}</div>
             <div className="font-display text-xl font-bold text-white">22</div>

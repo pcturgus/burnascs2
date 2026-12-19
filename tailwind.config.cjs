@@ -7,7 +7,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ['"Inter Variable"', 'system-ui', 'sans-serif'],
-        display: ['"Chakra Petch"', '"Inter Variable"', 'sans-serif'],
+        display: ['"Barlow Condensed"', '"Inter Variable"', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -21,7 +21,9 @@ module.exports = {
         accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
         popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
-        ember: { 300: '#ffb38a', 400: '#ff7a3d', 500: '#ff4d1f', 600: '#e02d10', 700: '#a3180a' },
+        ember: { 300: '#f6d08a', 400: '#eab35a', 500: '#e0a23a', 600: '#b97f22', 700: '#7a5214' },
+        ct: { 300: '#a9bde0', 400: '#7f98c8', 500: '#5d79ae', 600: '#465f8d' },
+        slate2: { 950: '#0d1117', 900: '#131a23', 800: '#1b2430', 700: '#263242' },
       },
       borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
       keyframes: {

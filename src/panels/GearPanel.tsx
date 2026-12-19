@@ -33,15 +33,18 @@ export function GearPanel() {
 
   return (
     <div className="flex flex-col gap-3 lg:h-full lg:min-h-[600px] lg:gap-4">
-      <PanelHeader index="05" eyebrow="Setup" title={t('Everything I play with')} accent="#ec4899" />
+      <PanelHeader index="05" eyebrow="Inventory" title={t('Everything I play with')} accent="#e0a23a" />
       <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:gap-4">
         {/* showcase */}
-        <TiltCard max={5} className="glass relative flex min-h-[380px] flex-col overflow-hidden rounded-[2rem] p-6 lg:col-span-8 lg:min-h-0">
+        <TiltCard max={5} className="glass relative flex min-h-[380px] flex-col overflow-hidden rounded-lg p-6 lg:col-span-8 lg:min-h-0">
           <motion.div className="pointer-events-none absolute left-1/2 top-1/2 size-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]" animate={{ background: g.glow }} transition={{ duration: 0.8 }} style={{ opacity: 0.35 }} />
           <div className="relative flex items-start justify-between">
             <AnimatePresence mode="wait">
               <motion.div key={g.name} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                <div className="eyebrow !text-zinc-300">{i >= GEAR.length ? t('PC Specs') : t('Gear')} · {t(g.kind)}</div>
+                <div className="flex items-center gap-2 font-display text-base">
+                  <span className="rounded-[3px] px-2 py-0.5 font-bold uppercase text-white" style={{ background: g.glow + 'cc' }}>{g.rarity}</span>
+                  <span className="text-slate-400">{t(g.kind)}</span>
+                </div>
                 <div className="mt-1 font-display text-2xl font-bold text-white sm:text-4xl">{g.name}</div>
                 <div className="mt-2 h-0.5 w-16 rounded-full" style={{ background: g.glow }} />
               </motion.div>
@@ -72,18 +75,18 @@ export function GearPanel() {
         </TiltCard>
 
         {/* list */}
-        <div className="glass flex flex-col gap-1 rounded-[2rem] p-3 lg:col-span-4 lg:min-h-0">
+        <div className="glass flex flex-col gap-1 rounded-lg p-3 lg:col-span-4 lg:min-h-0">
           {[{ title: t('Gear'), from: 0, list: GEAR }, { title: t('PC Specs'), from: GEAR.length, list: PC }].map((grp) => (
             <div key={grp.title} className="flex flex-col gap-1">
               <div className="eyebrow px-3 pb-1 pt-2">{grp.title}</div>
               {grp.list.map((x, k) => {
                 const idx = grp.from + k, on = idx === i
                 return (
-                  <button key={x.name} onClick={() => setI(idx)} className={cn('relative flex items-center gap-3 rounded-2xl p-2 text-left transition-colors', on ? '' : 'hover:bg-white/[0.04]')}>
-                    {on && <motion.span layoutId="gear-pill" className="absolute inset-0 rounded-2xl" style={{ background: `${x.glow}1f`, boxShadow: `inset 0 0 0 1px ${x.glow}55` }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+                  <button key={x.name} onClick={() => setI(idx)} className={cn('relative flex items-center gap-3 rounded-md p-2 text-left transition-colors', on ? '' : 'hover:bg-white/[0.04]')}>
+                    {on && <motion.span layoutId="gear-pill" className="absolute inset-0 rounded-md" style={{ background: `${x.glow}1f`, boxShadow: `inset 0 0 0 1px ${x.glow}55` }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
                     <span className="relative grid size-12 shrink-0 place-items-center rounded-xl bg-black/40"><img src={x.img} alt="" className="max-h-9 max-w-10 object-contain" /></span>
                     <span className="relative min-w-0">
-                      <span className="block text-[10px] font-bold uppercase tracking-widest" style={{ color: on ? x.glow : '#71717a' }}>{t(x.kind)}</span>
+                      <span className="block font-display text-xs font-semibold uppercase" style={{ color: x.glow }}>{x.rarity} · <span className="text-slate-400">{t(x.kind)}</span></span>
                       <span className="block truncate text-sm font-semibold text-white">{x.name}</span>
                     </span>
                   </button>

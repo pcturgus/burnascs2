@@ -1,7 +1,7 @@
 // Aceternity UI — Spotlight
 import { cn } from '@/lib/utils'
 
-export function Spotlight({ className, fill = '#ff4d1f' }: { className?: string; fill?: string }) {
+export function Spotlight({ className, fill = '#e0a23a' }: { className?: string; fill?: string }) {
   return (
     <svg className={cn('pointer-events-none absolute z-[1] h-[169%] w-[138%] animate-spotlight opacity-0 lg:w-[84%]', className)} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3787 2842" fill="none">
       <g filter="url(#spot)">

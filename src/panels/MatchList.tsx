@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowUpRight, ChevronDown, ExternalLink, SlidersHorizontal } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
@@ -12,6 +12,7 @@ import { Popover } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/fx/ScrollArea'
 import { cn } from '@/lib/utils'
 import { mapImg } from '@/data/maps'
+import { useBackdrop } from '@/components/cs/Backdrop'
 
 const rt = (x?: number) => (isn(x) ? (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) : '—')
 
@@ -83,6 +84,8 @@ type SortK = 't' | 'm' | 'o' | '_dl' | 'r' | '_kd' | 'adr' | 'l' | 'rx' | 'pa' |
 
 export function MatchList({ all, compact = false, onAll, className, limit }: { all: Match[]; compact?: boolean; onAll?: () => void; className?: string; limit?: number }) {
   const { t, lang } = useI18n()
+  const { setPreview } = useBackdrop()
+  useEffect(() => () => setPreview(null), [setPreview])
   const [view, setView] = useState<'ov' | 'aim'>('ov')
   const [res, setRes] = useState('all')
   const [map, setMap] = useState('all')
@@ -184,7 +187,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
       </div>
 
       <ScrollArea className={cn('-mx-1 px-1', compact ? 'flex-1' : 'max-h-[70svh] lg:max-h-none lg:flex-1')}>
-        <div className="space-y-1 pb-2 pt-1" data-noswipe>
+        <div className="space-y-1 pb-2 pt-1" data-noswipe onMouseLeave={() => setPreview(null)}>
           {!rows.length && <div className="py-10 text-center text-sm text-zinc-500">{t('No matches match these filters')}</div>}
           {shown.map((m, i) => {
             const key = m.i || m.t, isOpen = open === key, dk = dayKey(m.t)
@@ -203,6 +206,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
                   </div>
                 )}
                 <motion.div
+                  onMouseEnter={() => setPreview(m.m || null)}
                   initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.025 }}
                   className={cn('relative overflow-hidden rounded-xl border transition-colors', isOpen ? 'border-white/10 bg-white/[0.05]' : 'border-transparent bg-white/[0.02] hover:bg-white/[0.05]')}
                 >

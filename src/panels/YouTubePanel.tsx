@@ -25,10 +25,10 @@ export function YouTubePanel() {
         </>}
       />
       <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:gap-4">
-        <div className="glass relative flex flex-col overflow-hidden rounded-[1.75rem] p-4 lg:col-span-8 lg:min-h-0">
+        <div className="glass relative flex flex-col overflow-hidden rounded-lg p-4 lg:col-span-8 lg:min-h-0">
           <div className="pointer-events-none absolute -left-32 -top-32 size-96 rounded-full bg-[#ff0033] opacity-15 blur-[100px]" />
           <div className="relative flex min-h-0 flex-1 items-center justify-center lg:[container-type:size]">
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 lg:w-[min(100cqw,calc(100cqh*16/9))]">
+            <div className="relative aspect-video w-full overflow-hidden rounded-md border border-white/10 lg:w-[min(100cqw,calc(100cqh*16/9))]">
               <AnimatePresence mode="wait">
                 {play ? (
                   <iframe key={'p' + v.id} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0`} allow="autoplay; fullscreen" allowFullScreen className="absolute inset-0 size-full border-0" title={v.t} />
@@ -46,22 +46,22 @@ export function YouTubePanel() {
         </div>
 
         <div className="flex flex-col gap-3 lg:col-span-4 lg:min-h-0 lg:gap-4">
-          <div className="glass flex flex-col gap-2 rounded-[1.75rem] p-3 lg:min-h-0 lg:flex-1">
+          <div className="glass flex flex-col gap-2 rounded-lg p-3 lg:min-h-0 lg:flex-1">
             <div className="flex items-center gap-2 px-2 pt-1">
               <BrandIcon name="youtube" className="size-4 text-[#ff0033]" />
               <span className="eyebrow !text-zinc-300">{t('Videos')}</span>
               <a href={`${LINKS.youtube}/videos`} target="_blank" rel="noopener" className="ml-auto text-[11px] font-bold text-red-400 hover:text-white">{t('All videos')} →</a>
             </div>
             {YT.map((x, k) => (
-              <button key={x.id} onClick={() => { setSel(k); setPlay(false) }} className={cn('relative flex items-center gap-3 rounded-2xl p-1.5 text-left transition-colors', sel === k ? '' : 'hover:bg-white/[0.04]')}>
-                {sel === k && <motion.span layoutId="yt-pill" className="absolute inset-0 rounded-2xl bg-[#ff0033]/12 ring-1 ring-[#ff0033]/50" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+              <button key={x.id} onClick={() => { setSel(k); setPlay(false) }} className={cn('relative flex items-center gap-3 rounded-md p-1.5 text-left transition-colors', sel === k ? '' : 'hover:bg-white/[0.04]')}>
+                {sel === k && <motion.span layoutId="yt-pill" className="absolute inset-0 rounded-md bg-[#ff0033]/12 ring-1 ring-[#ff0033]/50" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
                 <img src={x.th} alt="" className="relative aspect-video w-32 rounded-xl object-cover" />
                 <span className="relative text-sm font-bold text-white">{x.t}</span>
               </button>
             ))}
           </div>
 
-          <a href={LINKS.streameriai} target="_blank" rel="noopener sponsored" className="group glass relative flex shrink-0 items-center gap-4 overflow-hidden rounded-[1.75rem] p-4">
+          <a href={LINKS.streameriai} target="_blank" rel="noopener sponsored" className="group glass relative flex shrink-0 items-center gap-4 overflow-hidden rounded-lg p-4">
             <Meteors number={10} />
             <BorderBeam from="#a855f7" to="#ec4899" size={200} duration={10} />
             <img src="/img/streameriai.webp" alt="Streameriai.Lt" className="relative size-14 rounded-full shadow-[0_0_30px_-6px_#a855f7] transition-transform duration-500 group-hover:rotate-6" />
