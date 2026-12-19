@@ -7,9 +7,10 @@ import { mapImg } from '@/data/maps'
 import { SpotlightCard } from '@/components/fx/SpotlightCard'
 import { NumberTicker } from '@/components/fx/NumberTicker'
 import { Tooltip } from '@/components/ui/tooltip'
+import { RankBadge } from '@/components/cs/RankBadge'
 
 /* CS2 Competitive skill groups 1–18 */
-const SKILL = ['', 'S I', 'S II', 'S III', 'S IV', 'SE', 'SEM', 'GN I', 'GN II', 'GN III', 'GNM', 'MG I', 'MG II', 'MGE', 'DMG', 'LE', 'LEM', 'SMFC', 'GE']
+export const SKILL = ['', 'S I', 'S II', 'S III', 'S IV', 'SE', 'SEM', 'GN I', 'GN II', 'GN III', 'GNM', 'MG I', 'MG II', 'MGE', 'DMG', 'LE', 'LEM', 'SMFC', 'GE']
 const SKILL_FULL = ['', 'Silver I', 'Silver II', 'Silver III', 'Silver IV', 'Silver Elite', 'Silver Elite Master', 'Gold Nova I', 'Gold Nova II', 'Gold Nova III', 'Gold Nova Master', 'Master Guardian I', 'Master Guardian II', 'Master Guardian Elite', 'Distinguished Master Guardian', 'Legendary Eagle', 'Legendary Eagle Master', 'Supreme Master First Class', 'The Global Elite']
 const skillCol = (r: number) => (r >= 17 ? '#e4ae39' : r >= 15 ? '#eb4b4b' : r >= 11 ? '#d32ce6' : r >= 7 ? '#8847ff' : '#b0c3d9')
 
@@ -60,7 +61,7 @@ export function ProfileExtra({ lt }: { lt: Leetify }) {
       <div className="glass flex flex-wrap items-center gap-x-6 gap-y-3 rounded-md px-5 py-3.5 lg:col-span-12">
         {sinceTxt && <div><div className="eyebrow">{t('Playing since')}</div><div className="font-display text-lg font-bold text-white">{sinceTxt}</div></div>}
         <div><div className="eyebrow">{t('Matches tracked')}</div><div className="font-display text-lg font-bold text-white">{fmt(lt.total_matches || 0)}</div></div>
-        {isn(r.wingman) && r.wingman > 0 && <div><div className="eyebrow">Wingman</div><div className="font-display text-lg font-bold" style={{ color: skillCol(r.wingman) }}>{SKILL_FULL[r.wingman] || r.wingman}</div></div>}
+        {isn(r.wingman) && r.wingman > 0 && <div className="flex items-center gap-2.5"><RankBadge rank={r.wingman} className="h-9 w-[5.5rem]" /><div><div className="eyebrow">Wingman</div><div className="font-display text-lg font-bold" style={{ color: skillCol(r.wingman) }}>{SKILL_FULL[r.wingman] || r.wingman}</div></div></div>}
         {isn(r.renown) && r.renown > 0 && <div><div className="eyebrow">Renown</div><div className="font-display text-lg font-bold text-white">{fmt(r.renown)}</div></div>}
         <div className="ml-auto inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-bold" style={{ color: lt.bans ? '#f87171' : '#34d399', background: lt.bans ? 'rgba(248,113,113,.1)' : 'rgba(52,211,153,.1)' }}>
           <ShieldCheck className="size-4" />{lt.bans ? t('Has bans on record') : t('No VAC / game bans')}
@@ -74,7 +75,7 @@ export function ProfileExtra({ lt }: { lt: Leetify }) {
           <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 ${comp.length <= 4 ? "lg:grid-cols-4" : "lg:grid-cols-6"}`}>
             {comp.map((c, i) => (
               <motion.div key={c.m} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}
-                className="relative h-24 overflow-hidden rounded-md border border-white/[0.06]">
+                className="relative h-28 overflow-hidden rounded-md border border-white/[0.06]">
                 {mapImg(c.m) && <img src={mapImg(c.m)!} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
@@ -82,7 +83,7 @@ export function ProfileExtra({ lt }: { lt: Leetify }) {
                     <div className="truncate text-sm font-bold text-white">{mapName(c.m)}</div>
                     <div className="truncate text-[10px] text-zinc-400">{SKILL_FULL[c.r]}</div>
                   </div>
-                  <span className="shrink-0 rounded px-1.5 py-0.5 font-display text-sm font-bold" style={{ color: skillCol(c.r), background: 'rgba(0,0,0,.55)', boxShadow: `inset 0 0 0 1px ${skillCol(c.r)}88` }}>{SKILL[c.r]}</span>
+                  <RankBadge rank={c.r} className="h-9 w-[5.5rem] shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,.7)]" />
                 </div>
               </motion.div>
             ))}
@@ -91,11 +92,11 @@ export function ProfileExtra({ lt }: { lt: Leetify }) {
       )}
 
       {/* extra Leetify ratings */}
-      <SpotlightCard className="p-5 lg:col-span-4">
+      <SpotlightCard className="flex flex-col p-5 lg:col-span-4">
         <div className="flex items-center gap-2"><Crosshair className="size-4 text-ember-400" /><span className="eyebrow !text-zinc-300">{t('Leetify ratings')}</span></div>
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <div className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
           {ratings.map((x) => (
-            <div key={x.k} className="rounded-md bg-black/25 px-3 py-2.5">
+            <div key={x.k} className="flex flex-col justify-center rounded-md bg-black/25 px-3 py-2.5">
               <div className="eyebrow">{t(x.k)}</div>
               <div className="font-display text-2xl font-bold tabular-nums" style={{ color: x.v == null ? '#71717a' : x.v >= 0 ? '#34d399' : '#f87171' }}>{signed(x.v)}</div>
             </div>

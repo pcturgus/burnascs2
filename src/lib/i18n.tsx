@@ -3,6 +3,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  'Player profile': 'Žaidėjo profilis',
+  'Last {n} games': 'Paskutiniai {n} mačai',
+  'Elite': 'Elitinis',
+  'Great': 'Puikus',
+  'Good': 'Geras',
+  'Average': 'Vidutinis',
   'Playing since': 'Žaidžia nuo',
   'Matches tracked': 'Mačų Leetify',
   'Has bans on record': 'Yra banų',

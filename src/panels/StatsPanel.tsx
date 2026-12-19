@@ -18,7 +18,7 @@ import { ProfileExtra } from './ProfileExtra'
 const PREM_COLORS = ['#b0c3d9', '#5e98d9', '#4b69ff', '#8847ff', '#d32ce6', '#eb4b4b', '#e4ae39']
 
 // Magic UI — Animated Circular Progress Bar
-function Ring({ value, color, label }: { value: number; color: string; label: string }) {
+function Ring({ value, color, label, tierLabel }: { value: number; color: string; label: string; tierLabel: string }) {
   return (
     <div className="flex flex-col items-center gap-2">
       <AnimatedCircularProgressBar
@@ -26,6 +26,7 @@ function Ring({ value, color, label }: { value: number; color: string; label: st
         className="size-24 font-display text-xl font-bold text-white lg:size-[5.5rem] xl:size-24 2xl:size-28"
       />
       <div className="eyebrow !text-zinc-300">{label}</div>
+      <div className="-mt-1 text-[11px] font-bold" style={{ color: ratingTier(value)[1] }}>{tierLabel}</div>
     </div>
   )
 }
@@ -40,6 +41,29 @@ function Marker({ pos, label, top }: { pos: number; label: string; top?: boolean
     </motion.div>
   )
 }
+
+function PremSpark({ lt }: { lt: Leetify }) {
+  const { t } = useI18n()
+  const pts = lt.recent_matches.filter((m) => m.rt === 11 && typeof m.r === 'number').slice(0, 60).reverse().map((m) => m.r as number)
+  if (pts.length < 3) return <div className="flex-1" />
+  const lo = Math.min(...pts), hi = Math.max(...pts), W = 600, H = 90, span = Math.max(1, hi - lo)
+  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * W, H - 6 - ((v - lo) / span) * (H - 16)])
+  const line = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
+  const delta = pts[pts.length - 1] - pts[0]
+  const col = premColor(pts[pts.length - 1])
+  return (
+    <div className="relative mt-2 min-h-[70px] flex-1">
+      <div className="absolute right-0 top-0 text-right text-[11px] text-zinc-500">{t('Last {n} games').replace('{n}', String(pts.length))} <b className="ml-1 tabular-nums" style={{ color: delta >= 0 ? '#34d399' : '#f87171' }}>{delta >= 0 ? '+' : '−'}{Math.abs(delta).toLocaleString('en')}</b></div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+        <defs><linearGradient id="pspark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={col} stopOpacity=".28" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
+        <motion.path d={`${line} L${W},${H} L0,${H}Z`} fill="url(#pspark)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.8 }} />
+        <motion.path d={line} fill="none" stroke={col} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} />
+      </svg>
+    </div>
+  )
+}
+
+const ratingTier = (v: number) => (v >= 85 ? ['Elite', '#e4ae39'] : v >= 70 ? ['Great', '#34d399'] : v >= 50 ? ['Good', '#22d3ee'] : ['Average', '#a1a1aa'])
 
 export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
   const { t, lang } = useI18n()
@@ -64,20 +88,21 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
-      <PanelHeader index="02" eyebrow="Stats" title={t('Numbers that matter')} accent="#f59e0b"
+      <PanelHeader index="02" eyebrow={t('Player profile')} title={lt.name || 'Burnas'} accent="#f59e0b"
         right={<>
           {!live && <Badge variant="ember" className="hidden sm:inline-flex">⚠ {t('saved snapshot (live data unavailable)')}</Badge>}
           <a href={LINKS.leetify} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ember-400 hover:text-ember-300">{t('View profile')} <ExternalLink className="size-3.5" /></a>
         </>}
       />
       <Reveal className="grid gap-3 lg:h-[max(600px,calc(100svh-12rem))] lg:shrink-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-4">
-        <SpotlightCard className="flex flex-col justify-between p-5 lg:col-span-6" color="rgba(235,75,75,.14)">
+        <SpotlightCard className="relative flex flex-col overflow-hidden p-5 shadow-[inset_0_2px_0_rgba(224,162,58,.55)] lg:col-span-6" color="rgba(235,75,75,.14)">
           <div className="flex items-center gap-2"><Trophy className="size-4 text-amber-400" /><span className="eyebrow !text-zinc-300">CS2 Premier</span></div>
           <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3">
             <div><div className="eyebrow">{t('Premier · Current')}</div><div className="font-display text-5xl font-bold leading-none xl:text-6xl" style={{ color: premColor(prem), textShadow: `0 0 40px ${premColor(prem)}55` }}><NumberTicker value={prem} /></div></div>
             <div><div className="eyebrow">{t('Season Peak')}</div><div className="font-display text-3xl font-bold leading-none" style={{ color: premColor(peak) }}><NumberTicker value={peak} /></div></div>
           </div>
-          <div className="relative mt-3 py-6">
+          <PremSpark lt={lt} />
+          <div className="relative mt-1 py-6">
             <div className="flex h-2.5 overflow-hidden rounded-full">{PREM_COLORS.map((c) => <div key={c} className="flex-1" style={{ background: c }} />)}</div>
             <Marker pos={pos(prem)} label={t('NOW')} top /><Marker pos={pos(peak)} label={t('PEAK')} />
           </div>
@@ -114,15 +139,15 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
         <SpotlightCard className="flex flex-col p-5 lg:col-span-4">
           <div className="flex items-center gap-2"><Target className="size-4 text-ember-400" /><span className="eyebrow !text-zinc-300">Leetify</span></div>
           <div className="flex flex-1 flex-wrap items-center justify-around gap-2 pt-3 lg:flex-nowrap">
-            <Ring value={ra.aim || 0} color="#eab35a" label={t('Aim')} />
-            <Ring value={ra.positioning || 0} color="#22d3ee" label={t('Positioning')} />
-            <Ring value={ra.utility || 0} color="#34d399" label={t('Utility')} />
+            <Ring tierLabel={t(ratingTier(ra.aim || 0)[0])} value={ra.aim || 0} color="#eab35a" label={t('Aim')} />
+            <Ring tierLabel={t(ratingTier(ra.positioning || 0)[0])} value={ra.positioning || 0} color="#22d3ee" label={t('Positioning')} />
+            <Ring tierLabel={t(ratingTier(ra.utility || 0)[0])} value={ra.utility || 0} color="#34d399" label={t('Utility')} />
           </div>
         </SpotlightCard>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-8 lg:grid-rows-2 lg:gap-4">
           {skills.map((s, i) => (
-            <div key={s.k} className="glass flex flex-col justify-center rounded-md p-3.5">
+            <div key={s.k} className="flex flex-col justify-center border-l-2 border-white/[0.07] bg-white/[0.015] py-3 pl-4 pr-3 transition-colors hover:border-ember-500/70 hover:bg-white/[0.04]">
               <div className="eyebrow truncate">{t(s.k)}</div>
               <div className="mt-1 font-display text-xl font-bold text-white xl:text-2xl"><NumberTicker value={s.v} decimals={s.d} />{s.u}</div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
