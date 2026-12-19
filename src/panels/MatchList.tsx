@@ -14,6 +14,15 @@ import { cn } from '@/lib/utils'
 import { mapImg } from '@/data/maps'
 import { useBackdrop } from '@/components/cs/Backdrop'
 
+const modeOf = (m: Match) => {
+  const ds = (m.ds || '').toLowerCase()
+  if (ds.includes('faceit')) return 'FACEIT'
+  if (ds.includes('wingman') || m.rt === 7) return 'Wingman'
+  if (m.rt === 11) return 'Premier'
+  if (ds.includes('renown')) return 'Renown'
+  if (ds.includes('matchmaking')) return 'Competitive'
+  return ds ? ds : 'Premier'
+}
 const rt = (x?: number) => (isn(x) ? (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) : '—')
 
 /* ---------- Form: last N results as dots ---------- */
@@ -89,10 +98,12 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
   const [view, setView] = useState<'ov' | 'aim'>('ov')
   const [res, setRes] = useState('all')
   const [map, setMap] = useState('all')
+  const [mode, setMode] = useState('all')
   const [sort, setSort] = useState<{ k: SortK; d: number }>({ k: 't', d: -1 })
   const [open, setOpen] = useState<string | null>(null)
 
   const avg = useMemo(() => { const o: Record<string, number | null> = {}; AIM.forEach((a) => (o[a.k as string] = avgOf(all, a.k))); return o }, [all])
+  const modes = useMemo(() => Array.from(new Set(all.map(modeOf))), [all])
   const maps = useMemo(() => Array.from(new Set(all.map((m) => m.m).filter(Boolean) as string[])).sort(), [all])
 
   const rows = useMemo(() => {
@@ -104,7 +115,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
       return isn(v) ? v : null
     }
     const r = all
-      .filter((m) => (res === 'all' || m.o === res) && (map === 'all' || m.m === map))
+      .filter((m) => (res === 'all' || m.o === res) && (map === 'all' || m.m === map) && (mode === 'all' || modeOf(m) === mode))
       .sort((a, b) => {
         const x = val(a), y = val(b)
         if (x == null && y == null) return 0
@@ -114,7 +125,7 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
         return sort.d * (x - (y as number))
       })
     return r
-  }, [all, res, map, sort])
+  }, [all, res, map, mode, sort])
   const shown = limit ? rows.slice(0, limit) : rows
 
   const grouped = sort.k === 't' && sort.d === -1
@@ -142,9 +153,9 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
           </ToggleGroup>
           <Popover
             trigger={
-              <button className={cn('relative ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors', view !== 'ov' || map !== 'all' ? 'border-ember-500/50 bg-ember-500/10 text-white' : 'border-white/10 bg-black/40 text-zinc-300 hover:text-white')}>
+              <button className={cn('relative ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors', view !== 'ov' || map !== 'all' || mode !== 'all' ? 'border-ember-500/50 bg-ember-500/10 text-white' : 'border-white/10 bg-black/40 text-zinc-300 hover:text-white')}>
                 <SlidersHorizontal className="size-3.5" />{t('Filters')}
-                {(view !== 'ov' || map !== 'all') && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-ember-500 ring-2 ring-[#0b0b10]" />}
+                {(view !== 'ov' || map !== 'all' || mode !== 'all') && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-ember-500 ring-2 ring-[#0b0b10]" />}
               </button>
             }
           >
@@ -160,8 +171,14 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
                 <div className="eyebrow mb-1.5">{t('Map')}</div>
                 <Select value={map} onValueChange={setMap} className="w-full justify-between" options={[{ value: 'all', label: t('All maps') }, ...maps.map((m) => ({ value: m, label: mapName(m) }))]} />
               </div>
-              {(view !== 'ov' || map !== 'all' || res !== 'all') && (
-                <button onClick={() => { setView('ov'); setMap('all'); setRes('all') }} className="w-full rounded-lg py-1.5 text-xs font-semibold text-zinc-400 hover:bg-white/5 hover:text-white">{t('Reset')}</button>
+              {modes.length > 1 && (
+                <div>
+                  <div className="eyebrow mb-1.5">{t('Mode')}</div>
+                  <Select value={mode} onValueChange={setMode} className="w-full justify-between" options={[{ value: 'all', label: t('All modes') }, ...modes.map((x) => ({ value: x, label: x }))]} />
+                </div>
+              )}
+              {(view !== 'ov' || map !== 'all' || res !== 'all' || mode !== 'all') && (
+                <button onClick={() => { setView('ov'); setMap('all'); setRes('all'); setMode('all') }} className="w-full rounded-lg py-1.5 text-xs font-semibold text-zinc-400 hover:bg-white/5 hover:text-white">{t('Reset')}</button>
               )}
               <div className="text-center text-[11px] text-zinc-500">{rows.length} / {all.length}</div>
             </div>
@@ -226,7 +243,11 @@ export function MatchList({ all, compact = false, onAll, className, limit }: { a
                         <span className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-semibold text-white @[420px]:text-sm">{mapName(m.m)}</span>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-[13px] font-semibold text-white @[420px]:text-sm">{mapName(m.m)}</span>
+                          {modes.length > 1 && <span className="shrink-0 rounded bg-white/[0.07] px-1 py-px text-[9px] font-bold uppercase tracking-wider text-zinc-400">{modeOf(m)}</span>}
+                          {m.bp ? <Tooltip content={t('A banned player was in this match')}><span className="shrink-0 rounded bg-red-500/15 px-1 py-px text-[9px] font-bold text-red-400">⚠ BAN</span></Tooltip> : null}
+                        </span>
                         <span className="block text-[11px] tabular-nums text-zinc-500">{grouped ? ftime(m.t) : `${fday(m.t, lang)} · ${ftime(m.t)}`}</span>
                       </span>
                     </span>

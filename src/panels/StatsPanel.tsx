@@ -13,6 +13,7 @@ import { Reveal } from '@/components/fx/Reveal'
 import { AnimatedCircularProgressBar } from '@/components/magicui/animated-circular-progress-bar'
 import { Badge } from '@/components/ui/badge'
 import { PanelHeader } from './PanelHeader'
+import { ProfileExtra } from './ProfileExtra'
 
 const PREM_COLORS = ['#b0c3d9', '#5e98d9', '#4b69ff', '#8847ff', '#d32ce6', '#eb4b4b', '#e4ae39']
 
@@ -62,14 +63,14 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
   ]
 
   return (
-    <div className="flex flex-col gap-3 lg:h-full lg:min-h-[640px] lg:gap-4">
+    <div className="flex flex-col gap-3 lg:gap-4">
       <PanelHeader index="02" eyebrow="Stats" title={t('Numbers that matter')} accent="#f59e0b"
         right={<>
           {!live && <Badge variant="ember" className="hidden sm:inline-flex">⚠ {t('saved snapshot (live data unavailable)')}</Badge>}
           <a href={LINKS.leetify} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ember-400 hover:text-ember-300">{t('View profile')} <ExternalLink className="size-3.5" /></a>
         </>}
       />
-      <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-4">
+      <Reveal className="grid gap-3 lg:h-[max(600px,calc(100svh-12rem))] lg:shrink-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-4">
         <SpotlightCard className="flex flex-col justify-between p-5 lg:col-span-6" color="rgba(235,75,75,.14)">
           <div className="flex items-center gap-2"><Trophy className="size-4 text-amber-400" /><span className="eyebrow !text-zinc-300">CS2 Premier</span></div>
           <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3">
@@ -143,6 +144,7 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
           </div>
         </div>
       </Reveal>
+      <ProfileExtra lt={lt} />
       <div className="shrink-0 px-1 text-[11px] text-zinc-500 lg:hidden">{t('Source: Leetify · updated')} {fdate(lt.fetchedAt, lang)}</div>
     </div>
   )
