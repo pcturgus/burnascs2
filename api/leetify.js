@@ -54,6 +54,7 @@ module.exports = async (req, res) => {
             flh: st.flashbang_hit_foe, flt: st.flashbang_thrown, he: st.he_foes_damage_avg,
             ctl: st.ct_leetify_rating, tl: st.t_leetify_rating, rs: st.rounds_survived_percentage,
             cs: st.counter_strafing_shots_good_ratio, rc: st.rounds_count,
+            bp: mt.has_banned_player ? 1 : undefined,
           };
         });
       }
@@ -103,6 +104,8 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         profile: { ...d, recent_matches: (d.recent_matches || []).slice(0, 1), recent_teammates: (d.recent_teammates || []).slice(0, 3) },
         recentMatchesCount: (d.recent_matches || []).length,
+        sources: (d.recent_matches || []).reduce((o, m) => { const k = m.data_source + '/' + m.rank_type; o[k] = (o[k] || 0) + 1; return o; }, {}),
+        banned: Object.values(extra).filter((x) => x.bp).length,
         matchesEndpoint: { statsPerMatch: statsCount, sample: rawMatch },
       });
     }
@@ -127,30 +130,30 @@ module.exports = async (req, res) => {
         premier: d.ranks && d.ranks.premier,
         faceit: d.ranks && d.ranks.faceit,
         faceit_elo: d.ranks && d.ranks.faceit_elo,
+        wingman: d.ranks && d.ranks.wingman,
+        renown: d.ranks && d.ranks.renown,
+        competitive: ((d.ranks && d.ranks.competitive) || []).map((c) => ({ m: c.map_name, r: c.rank })),
       },
+      first_match_date: d.first_match_date,
+      bans: Array.isArray(d.bans) ? d.bans.length : 0,
       premier_peak: peak,
       teammates,
       rating: {
         aim: d.rating && d.rating.aim,
         positioning: d.rating && d.rating.positioning,
         utility: d.rating && d.rating.utility,
+        clutch: d.rating && d.rating.clutch,
+        opening: d.rating && d.rating.opening,
+        ct_leetify: d.rating && d.rating.ct_leetify,
+        t_leetify: d.rating && d.rating.t_leetify,
       },
       recent_matches: (d.recent_matches || []).slice(0, 100).map((m) => ({
-        i: m.id, t: m.finished_at, o: m.outcome, r: m.rank, rt: m.rank_type, m: m.map_name, s: m.score,
+        i: m.id, t: m.finished_at, ds: m.data_source, o: m.outcome, r: m.rank, rt: m.rank_type, m: m.map_name, s: m.score,
         l: m.leetify_rating, rx: m.reaction_time_ms, pa: m.preaim, ac: m.accuracy_enemy_spotted,
         hs: m.accuracy_head, sp: m.spray_accuracy,
         ...(extra[m.id] || {}),
       })),
-      stats: {
-        reaction_time_ms: s.reaction_time_ms,
-        preaim: s.preaim,
-        accuracy_enemy_spotted: s.accuracy_enemy_spotted,
-        accuracy_head: s.accuracy_head,
-        spray_accuracy: s.spray_accuracy,
-        counter_strafing_good_shots_ratio: s.counter_strafing_good_shots_ratio,
-        ct_opening_duel_success_percentage: s.ct_opening_duel_success_percentage,
-        t_opening_duel_success_percentage: s.t_opening_duel_success_percentage,
-      },
+      stats: { ...s },
     };
 
     res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
