@@ -85,30 +85,6 @@
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
 
-/* custom crosshair cursor (desktop only) */
-@media (pointer: fine) {
-  .cs-cursor, .cs-cursor * { cursor: none !important; }
-  .cs-cursor input, .cs-cursor textarea, .cs-cursor iframe { cursor: auto !important; }
-}
 
-/* crosshair cursor parts: length 3, thickness 1, gap 5 — scaled ×2 for screen readability */
-.cs-xhair { width: 0; height: 0; transition: opacity .15s; }
-.cs-xhair.cs-out { opacity: 0; }
-.cs-xhair .cs-l { position: absolute; background: #00ffd4; box-shadow: 0 0 0 1px #000; transition: transform .12s ease-out; }
-.cs-xhair .cs-t, .cs-xhair .cs-b { width: 2px; height: 8px; left: -1px; }
-.cs-xhair .cs-lft, .cs-xhair .cs-r { height: 2px; width: 8px; top: -1px; }
-.cs-xhair .cs-t { top: -14px; } .cs-xhair .cs-b { top: 6px; }
-.cs-xhair .cs-lft { left: -14px; } .cs-xhair .cs-r { left: 6px; }
-.cs-xhair.cs-hot .cs-t { transform: translateY(-4px); } .cs-xhair.cs-hot .cs-b { transform: translateY(4px); }
-.cs-xhair.cs-hot .cs-lft { transform: translateX(-4px); } .cs-xhair.cs-hot .cs-r { transform: translateX(4px); }
-.cs-xhair.cs-hot .cs-l { background: #fff; }
-.cs-xhair.cs-recoil .cs-t { transform: translateY(-7px); } .cs-xhair.cs-recoil .cs-b { transform: translateY(7px); }
-.cs-xhair.cs-recoil .cs-lft { transform: translateX(-7px); } .cs-xhair.cs-recoil .cs-r { transform: translateX(7px); }
-.cs-hit { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; animation: cs-hit .42s ease-out forwards; }
-.cs-hit::before, .cs-hit::after { content: ''; position: absolute; inset: 0; background:
-  linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%),
-  linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%);
-  -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
-@keyframes cs-hit { 0% { transform: scale(.6); opacity: 1 } 100% { transform: scale(1.25); opacity: 0 } }
 
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }

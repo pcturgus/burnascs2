@@ -177,6 +177,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
                 <Swords className="size-4" />{t('Matches')}
               </button>
             </div>
+            <Killfeed all={all} className="mt-4 min-h-[86px] xl:hidden [&>div]:items-start" />
           </div>
         </div>
 

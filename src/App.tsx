@@ -13,7 +13,6 @@ import { BrandIcon } from '@/components/fx/BrandIcon'
 import { ClickSpark } from '@/components/fx/ClickSpark'
 import { ScrollArea } from '@/components/fx/ScrollArea'
 import { BackdropProvider } from '@/components/cs/Backdrop'
-import { CrosshairCursor } from '@/components/cs/CrosshairCursor'
 import { PremierBadge } from '@/components/cs/PremierBadge'
 import { Overview } from '@/panels/Overview'
 import { StatsPanel } from '@/panels/StatsPanel'
@@ -224,7 +223,6 @@ export default function App() {
           </AnimatePresence>
         </main>
         <MobileDock tab={tab} go={go} />
-        <CrosshairCursor />
         {coarse && <ClickSpark color="#f6d08a" />}
       </div>
     </BackdropProvider>
