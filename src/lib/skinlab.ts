@@ -111,12 +111,12 @@ export function combos(skins: Skin[], theme: Theme, budget: number, mode: ComboM
   all.sort((a, b) => rank(b) - rank(a))
   let pool = all.slice(0, seed ? 400 : all.length)
   if (seed) { const r = seeded(seed); pool = pool.map((c) => [r(), c] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]) }
-  // variety: each glove skin and each knife finish at most 3 times
+  // variety: each glove skin at most 6 times, each exact knife (e.g. Karambit | Fade) at most 2 times
   const perG = new Map<string, number>(), perK = new Map<string, number>(), out: Combo[] = []
   for (const c of pool) {
-    const gi = perG.get(c.g.n) || 0, ki = perK.get(c.k.p) || 0
-    if (gi >= 3 || ki >= 3) continue
-    perG.set(c.g.n, gi + 1); perK.set(c.k.p, ki + 1); out.push(c)
+    const gi = perG.get(c.g.n) || 0, ki = perK.get(c.k.n) || 0
+    if (gi >= 6 || ki >= 2) continue
+    perG.set(c.g.n, gi + 1); perK.set(c.k.n, ki + 1); out.push(c)
     if (out.length >= limit) break
   }
   return out.sort((a, b) => rank(b) - rank(a))
