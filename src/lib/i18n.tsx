@@ -3,6 +3,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  'Skin market': 'Skinų rinka',
+  'Biggest drops': 'Labiausiai nukrito',
+  'Biggest rises': 'Labiausiai pakilo',
+  'Last 24 h vs 7-day median price': 'Paskutinių 24 val. kaina, palyginti su 7 d. mediana',
+  'No big price moves today.': 'Šiandien didelių kainų pokyčių nėra.',
+  'Prices: Skinport sales, updated every few hours. Click a skin to open it on Skinport.': 'Kainos: Skinport pardavimai, atnaujinama kas kelias valandas. Paspaudus skiną atsidaro Skinport.',
   'Pro scene': 'Pro scena',
   'Pro CS2 scene': 'Profesionalų CS2',
   'Upcoming': 'Artimiausi',

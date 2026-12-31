@@ -10,7 +10,6 @@ import { PanelHeader } from './PanelHeader'
 type Team = { name: string; tag?: string; logo?: string | null; cc?: string; rank?: number; score: number | null }
 type PMatch = { id: string; at: string; status: string; bo?: number; event?: string; eventLogo?: string | null; t1: Team; t2: Team; win: 0 | 1 | 2; maps: { n: string; a: number | null; b: number | null }[] }
 type Ranked = Team & { rank: number; points: number; change: number; region?: string }
-type Skin = { name: string; img?: string; price: number; cur: string; rarity?: string; st: boolean; sv: boolean }
 
 /* one fetch per section; the server caches each for hours, so this is cheap */
 const cache = new Map<string, Promise<any>>()
@@ -26,8 +25,6 @@ function useCito<T>(qs: string) {
   return s
 }
 
-const RARITY: Record<string, string> = { Covert: '#eb4b4b', Classified: '#d32ce6', Restricted: '#8847ff', 'Mil-Spec Grade': '#4b69ff', Extraordinary: '#e4ae39', Contraband: '#e4ae39' }
-const usd = (n: number, cur = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n)
 
 function Logo({ t, size = 'size-7' }: { t: Team; size?: string }) {
   const [bad, setBad] = useState(false)
@@ -159,56 +156,80 @@ function Rankings() {
   )
 }
 
-/* "★ StatTrak™ Karambit | Doppler (Minimal Wear) | Phase 4" -> skin "Doppler", phase "Phase 4", wear "Minimal Wear" */
-function parseSkin(name: string) {
-  const base = name.replace(/^(★\s*)?(StatTrak™\s*)?(Souvenir\s*)?/, '')
-  const wear = (base.match(/\(([^)]+)\)/) || [])[1]
-  const parts = base.replace(/\s*\([^)]+\)/, '').split(' | ')
-  return { weapon: parts[0], skin: parts[1] || parts[0], phase: parts[2], wear }
-}
+type Move = { name: string; skin: string; wear: string | null; st: boolean; sv: boolean; img: string | null; price: number; prev: number; ch: number; vol: number; url: string | null }
+const eur = (n: number) => new Intl.NumberFormat('lt-LT', { style: 'currency', currency: 'EUR', maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n)
 
-function SkinCard({ x }: { x: Skin }) {
+function MoveCard({ x, i }: { x: Move; i: number }) {
   const [ok, setOk] = useState(false)
-  const col = (x.rarity && RARITY[x.rarity]) || '#eb4b4b'
-  const p = parseSkin(x.name)
+  const down = x.ch < 0
+  const col = down ? '#f87171' : '#34d399'
+  const [weapon, ...rest] = x.skin.split(' | ')
+  const Wrap = (x.url ? 'a' : 'div') as 'a'
   return (
-    <div className="relative overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-black/30 p-3" style={{ boxShadow: `inset 0 -2px 0 ${col}` }} title={x.name}>
-      <div className="absolute inset-x-0 top-6 mx-auto h-16 w-24 rounded-full blur-2xl" style={{ background: col, opacity: 0.18 }} />
-      <div className="relative h-20">
-        {!ok && <div className="absolute inset-x-6 inset-y-3 animate-pulse rounded-md bg-white/[0.05]" />}
-        {x.img && <img src={x.img} alt="" decoding="async" onLoad={() => setOk(true)} className={cn('h-20 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)] transition-opacity duration-500', ok ? 'opacity-100' : 'opacity-0')} />}
-      </div>
-      <div className="relative mt-2 truncate text-[12px] font-semibold text-white">{p.skin}{p.phase ? <span className="text-zinc-400"> · {p.phase}</span> : null}</div>
-      <div className="relative flex items-center gap-1.5 text-[10px] text-zinc-500">
-        {x.st && <span className="font-bold text-orange-400">StatTrak™</span>}
-        {x.sv && <span className="font-bold text-yellow-300">Souvenir</span>}
-        <span className="truncate">{p.wear || ''}</span>
-      </div>
-      <div className="relative mt-1 font-display text-lg font-bold tabular-nums text-ember-300">{usd(x.price, x.cur)}</div>
-    </div>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}>
+      <Wrap {...(x.url ? { href: x.url, target: '_blank', rel: 'noopener' } : {})} title={x.name}
+        className="group relative block overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-black/30 p-3 transition-colors hover:border-white/20"
+        style={{ boxShadow: `inset 0 -2px 0 ${col}` }}>
+        <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-display text-sm font-bold tabular-nums" style={{ color: col, background: down ? 'rgba(248,113,113,.12)' : 'rgba(52,211,153,.12)' }}>
+          {down ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />}{Math.abs(x.ch).toFixed(1)}%
+        </span>
+        <div className="absolute inset-x-0 top-6 mx-auto h-16 w-24 rounded-full blur-2xl" style={{ background: col, opacity: 0.1 }} />
+        <div className="relative h-20">
+          {!ok && <div className="absolute inset-x-6 inset-y-3 animate-pulse rounded-md bg-white/[0.05]" />}
+          {x.img && <img src={x.img} alt="" decoding="async" loading="lazy" onLoad={() => setOk(true)} className={cn('h-20 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)] transition duration-500 group-hover:scale-105', ok ? 'opacity-100' : 'opacity-0')} />}
+        </div>
+        <div className="relative mt-2 truncate text-[10px] uppercase tracking-wider text-zinc-500">{weapon}</div>
+        <div className="relative truncate text-[13px] font-semibold text-white">{rest.join(' | ') || weapon}</div>
+        <div className="relative flex items-center gap-1.5 text-[10px] text-zinc-500">
+          {x.st && <span className="font-bold text-orange-400">StatTrak™</span>}
+          {x.sv && <span className="font-bold text-yellow-300">Souvenir</span>}
+          <span className="truncate">{x.wear || ''}</span>
+        </div>
+        <div className="relative mt-1.5 flex items-baseline gap-2">
+          <span className="font-display text-lg font-bold tabular-nums text-white">{eur(x.price)}</span>
+          <span className="text-[11px] tabular-nums text-zinc-500 line-through">{eur(x.prev)}</span>
+        </div>
+      </Wrap>
+    </motion.div>
   )
 }
 
-const SKIN_LIST = ['AWP | Dragon Lore', 'AK-47 | Fire Serpent', 'M4A4 | Howl', 'AWP | Asiimov', 'AK-47 | Redline', 'Karambit | Doppler', 'Butterfly Knife | Fade', 'Sport Gloves | Vice']
-
 function Skins() {
   const { t } = useI18n()
-  const [q, setQ] = useState(SKIN_LIST[0])
-  const { d, err } = useCito<{ items: Skin[] }>('s=skins&q=' + encodeURIComponent(q))
+  const [tab, setTab] = useState<'drops' | 'rises'>('drops')
+  const [more, setMore] = useState(false)
+  const [s, set] = useState<{ d: { drops: Move[]; rises: Move[]; fetchedAt: string } | null; err: boolean }>({ d: null, err: false })
+  useEffect(() => {
+    fetch('/api/skins').then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => set({ d, err: false }), () => set({ d: null, err: true }))
+  }, [])
+  const list = s.d ? s.d[tab] : []
   return (
     <div className="glass rounded-md p-4 lg:col-span-12">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="mr-2 font-display text-sm font-bold uppercase tracking-wide text-white">{t('Skin prices')}</span>
-        {SKIN_LIST.map((s) => (
-          <button key={s} onClick={() => setQ(s)} className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors', q === s ? 'border-ember-500/70 bg-ember-500/15 text-ember-300' : 'border-white/10 text-zinc-400 hover:border-white/25 hover:text-zinc-200')}>{s}</button>
+      <div className="mb-3 flex flex-wrap items-center gap-1">
+        <span className="mr-3 font-display text-sm font-bold uppercase tracking-wide text-white">{t('Skin market')}</span>
+        {([['drops', t('Biggest drops')], ['rises', t('Biggest rises')]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => { setTab(k); setMore(false) }} className={cn('relative inline-flex items-center gap-1.5 px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wide transition-colors', tab === k ? 'text-white' : 'text-zinc-500 hover:text-zinc-300')}>
+            {k === 'drops' ? <ArrowDown className="size-3.5 text-red-400" /> : <ArrowUp className="size-3.5 text-emerald-400" />}{l}
+            {tab === k && <motion.span layoutId="skin-tab" className="absolute inset-x-2 -bottom-px h-0.5 bg-ember-500" />}
+          </button>
         ))}
+        <span className="ml-auto text-[11px] text-zinc-500">{t('Last 24 h vs 7-day median price')}</span>
       </div>
-      {err ? <Empty text={t('Skin prices are unavailable right now.')} /> : !d ? <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-40 animate-pulse rounded-md bg-white/[0.04]" />)}</div> : d.items.length === 0 ? <Empty text={t('No prices for this skin yet.')} /> : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          {d.items.slice(0, 12).map((x) => <SkinCard key={x.name} x={x} />)}
-        </div>
+      {s.err ? <Empty text={t('Skin prices are unavailable right now.')} /> : !s.d ? (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-48 animate-pulse rounded-md bg-white/[0.04]" />)}</div>
+      ) : list.length === 0 ? <Empty text={t('No big price moves today.')} /> : (
+        <>
+          <div key={tab} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {list.slice(0, more ? 24 : 12).map((x, i) => <MoveCard key={x.name} x={x} i={i} />)}
+          </div>
+          {list.length > 12 && (
+            <div className="mt-3 flex justify-center">
+              <button onClick={() => setMore((m) => !m)} className="rounded-full border border-white/10 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/25 hover:text-white">{more ? t('Show less') : t('Show more')} ({list.length})</button>
+            </div>
+          )}
+        </>
       )}
-      <div className="mt-2.5 text-[11px] text-zinc-600">{t('Data: Cito API. Prices update about once a week.')}</div>
+      <div className="mt-2.5 text-[11px] text-zinc-600">{t('Prices: Skinport sales, updated every few hours. Click a skin to open it on Skinport.')}</div>
     </div>
   )
 }
