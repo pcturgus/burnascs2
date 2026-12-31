@@ -33,25 +33,34 @@ export function prepare(items: MItem[], fps: Record<string, Fp>): Skin[] {
   return out
 }
 
+// Most guns have a big black/grey body, so even a 20 % coloured pattern defines the look:
+// colour counts ~4x more than grey when deciding a skin's theme.
+const vivid = (f: Fp) => Math.min(1, (1 - f.m) * 4)
+function colourWeight(f: Fp, t: Exclude<Theme, 'all' | 'mono'>) {
+  return vivid(f) * GROUP[t].reduce((a, b) => a + (f.h[b] || 0), 0)
+}
 /** how strongly a skin belongs to a theme, 0..1 */
 export function themeWeight(s: Skin, t: Theme): number {
   if (t === 'all') return 1
   const f = s.fp
   if (!f) return 0
-  if (t === 'mono') return f.m
-  return (1 - f.m) * GROUP[t].reduce((a, b) => a + (f.h[b] || 0), 0)
+  if (t === 'mono') {
+    const maxColour = Math.max(...(Object.keys(GROUP) as (keyof typeof GROUP)[]).map((g) => colourWeight(f, g)))
+    return f.m >= 0.8 && maxColour < 0.35 ? f.m : 0
+  }
+  return colourWeight(f, t)
 }
-export const inTheme = (s: Skin, t: Theme) => t === 'all' || themeWeight(s, t) >= (t === 'mono' ? 0.62 : 0.4)
+export const inTheme = (s: Skin, t: Theme) => t === 'all' || themeWeight(s, t) >= 0.35
 
-/** colour similarity 0..1 (hue histogram cosine, blended with how grey each skin is) */
+/** colour similarity 0..1: hue match weighted by how colourful both skins are, else grey-level match */
 export function similarity(a?: Fp, b?: Fp): number {
   if (!a || !b) return 0
   let dot = 0, na = 0, nb = 0
   for (let i = 0; i < a.h.length; i++) { dot += a.h[i] * b.h[i]; na += a.h[i] ** 2; nb += b.h[i] ** 2 }
   const cos = na && nb ? dot / Math.sqrt(na * nb) : 0
-  const greyBoth = Math.min(a.m, b.m)
-  const colourPart = cos * (1 - greyBoth)
-  return Math.max(0, Math.min(1, colourPart + greyBoth - Math.abs(a.m - b.m) * 0.5))
+  const cw = (vivid(a) + vivid(b)) / 2
+  const grey = 1 - Math.abs(a.m - b.m) - Math.abs(a.d - b.d) * 0.5
+  return Math.max(0, Math.min(1, cos * cw + Math.max(0, grey) * (1 - cw)))
 }
 
 export type Combo = { k: Skin; g: Skin; total: number; score: number }
