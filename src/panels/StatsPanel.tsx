@@ -65,14 +65,14 @@ function PremSpark({ lt }: { lt: Leetify }) {
 
 const ratingTier = (v: number) => (v >= 85 ? ['Elite', '#e4ae39'] : v >= 70 ? ['Great', '#34d399'] : v >= 50 ? ['Good', '#22d3ee'] : ['Average', '#a1a1aa'])
 
-export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
+export function StatsPanel({ lt, live, profileUrl = LINKS.leetify, faceitPeak = FACEIT_PEAK, medals = true, index = '02' }: { lt: Leetify; live: boolean; profileUrl?: string; faceitPeak?: number; medals?: boolean; index?: string }) {
   const { t, lang } = useI18n()
   const r = lt.ranks, ra = lt.rating, st = lt.stats
   const prem = r.premier || 0
   const peak = Math.max(lt.premier_peak || 0, prem)
   const elo = r.faceit_elo || 0
   const lvl = r.faceit || lvlFromElo(elo)
-  const peakElo = Math.max(FACEIT_PEAK, elo)
+  const peakElo = Math.max(faceitPeak, elo)
   const peakLvl = lvlFromElo(peakElo)
   const pos = (v: number) => Math.min(99, (v / 35000) * 100)
   const skills = [
@@ -88,10 +88,10 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
-      <PanelHeader index="02" eyebrow={t('Player profile')} title={lt.name || 'Burnas'} accent="#f59e0b"
+      <PanelHeader index={index} eyebrow={t('Player profile')} title={lt.name || 'Burnas'} accent="#f59e0b"
         right={<>
           {!live && <Badge variant="ember" className="hidden sm:inline-flex">⚠ {t('saved snapshot (live data unavailable)')}</Badge>}
-          <a href={LINKS.leetify} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ember-400 hover:text-ember-300">{t('View profile')} <ExternalLink className="size-3.5" /></a>
+          <a href={profileUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ember-400 hover:text-ember-300">{t('View profile')} <ExternalLink className="size-3.5" /></a>
         </>}
       />
       <Reveal className="grid gap-3 lg:h-[max(600px,calc(100svh-12rem))] lg:shrink-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-4">
@@ -157,7 +157,7 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
           ))}
         </div>
 
-        <div className="glass flex items-center overflow-hidden rounded-md py-3 lg:col-span-12">
+        {medals && <div className="glass flex items-center overflow-hidden rounded-md py-3 lg:col-span-12">
           <div className="hidden shrink-0 border-r border-white/[0.06] px-5 sm:block">
             <div className="eyebrow">{t('Medals')}</div>
             <div className="font-display text-xl font-bold text-white">22</div>
@@ -167,7 +167,7 @@ export function StatsPanel({ lt, live }: { lt: Leetify; live: boolean }) {
               {MEDALS.map((m, i) => <img key={i} src={m} alt={`Medal ${i + 1}`} className="h-10 w-auto opacity-85 drop-shadow-[0_4px_10px_rgba(0,0,0,.6)] transition hover:scale-125 hover:opacity-100" />)}
             </Marquee>
           </div>
-        </div>
+        </div>}
       </Reveal>
       <ProfileExtra lt={lt} />
       <div className="shrink-0 px-1 text-[11px] text-zinc-500 lg:hidden">{t('Source: Leetify · updated')} {fdate(lt.fetchedAt, lang)}</div>

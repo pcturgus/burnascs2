@@ -1,4 +1,4 @@
-const CH = (process.env.TWITCH_CHANNEL || 'burnascs2').toLowerCase();
+const DEF = (process.env.TWITCH_CHANNEL || 'burnascs2').toLowerCase();
 let tok = { v: null, exp: 0 };
 
 async function token(id, secret) {
@@ -15,6 +15,9 @@ async function token(id, secret) {
 }
 
 module.exports = async (req, res) => {
+  const q = req.query && req.query.ch ? String(req.query.ch).toLowerCase() : '';
+  if (q && !/^[a-z0-9_]{3,25}$/.test(q)) return res.status(400).json({ error: 'bad channel' });
+  const CH = q || DEF;
   try {
     const id = process.env.TWITCH_CLIENT_ID;
     const secret = process.env.TWITCH_CLIENT_SECRET;

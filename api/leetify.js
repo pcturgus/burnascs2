@@ -1,7 +1,11 @@
-const STEAM64 = process.env.STEAM64_ID || '76561197970987115';
+const OWNER = process.env.STEAM64_ID || '76561197970987115';
 const KNOWN_PEAK = Number(process.env.PREMIER_PEAK || 26958);
 
 module.exports = async (req, res) => {
+  const qid = req.query && req.query.id ? String(req.query.id) : '';
+  if (qid && !/^\d{17}$/.test(qid)) return res.status(400).json({ error: 'bad id' });
+  const STEAM64 = qid || OWNER;
+  const isOwner = STEAM64 === OWNER;
   try {
     const headers = { Accept: 'application/json' };
     if (process.env.LEETIFY_API_KEY) headers._leetify_key = process.env.LEETIFY_API_KEY;
@@ -12,6 +16,10 @@ module.exports = async (req, res) => {
     if (!r.ok) {
       await new Promise((ok) => setTimeout(ok, 800));
       r = await fetch(base + q, { headers });
+    }
+    if (r.status === 404) {
+      res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+      return res.status(404).json({ error: 'not_found' });
     }
     if (!r.ok) throw new Error('Leetify responded with HTTP ' + r.status);
     const d = await r.json();
@@ -117,7 +125,7 @@ module.exports = async (req, res) => {
     const pr = (d.recent_matches || [])
       .filter((m) => m.rank_type === 11 && typeof m.rank === 'number')
       .map((m) => m.rank);
-    const peak = Math.max(KNOWN_PEAK, (d.ranks && d.ranks.premier) || 0, ...pr);
+    const peak = Math.max(isOwner ? KNOWN_PEAK : 0, (d.ranks && d.ranks.premier) || 0, ...pr);
     const s = d.stats || {};
 
     const out = {
@@ -155,6 +163,18 @@ module.exports = async (req, res) => {
       })),
       stats: { ...s },
     };
+
+    // keep the cached ranks in the players list fresh (one cheap UPDATE per CDN refresh)
+    if (!isOwner) {
+      try {
+        const { db, hasDb } = require('./_db');
+        if (hasDb()) {
+          const sql = await db();
+          const k = d.ranks || {};
+          await sql`UPDATE profiles SET has_leetify = true, premier = ${k.premier || null}, faceit_level = ${k.faceit || null}, faceit_elo = ${k.faceit_elo || null} WHERE steam_id = ${STEAM64}`;
+        }
+      } catch (e) { /* optional */ }
+    }
 
     res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
     res.status(200).json(out);

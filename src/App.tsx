@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BarChart3, Crosshair, Gem, Heart, Home, Package, Swords, Trophy } from 'lucide-react'
+import { BarChart3, Crosshair, Gem, Heart, Home, Package, Swords, Trophy, Users } from 'lucide-react'
 import { useLeetify, useTwitch } from '@/lib/data'
-import { useI18n, type Lang } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
 import type { Leetify, TwitchState } from '@/lib/types'
 import { LINKS } from '@/data/content'
 import { cn } from '@/lib/utils'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { LangToggle, LiveDot } from '@/components/cs/Chrome'
 import { Tooltip } from '@/components/ui/tooltip'
 import { ShimmerButton } from '@/components/fx/ShimmerButton'
 import { BrandIcon } from '@/components/fx/BrandIcon'
@@ -40,25 +40,6 @@ export type TabId = (typeof TABS)[number]['id']
 function TabIcon({ tab, className }: { tab: (typeof TABS)[number]; className?: string }) {
   const Icon = tab.icon
   return Icon ? <Icon className={className} /> : <BrandIcon name={tab.id === 'twitch' ? 'twitch' : 'youtube'} className={className} />
-}
-
-function LiveDot() {
-  return (
-    <span className="relative flex size-2">
-      <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400" />
-      <span className="relative inline-flex size-2 rounded-full bg-red-500" />
-    </span>
-  )
-}
-
-function LangToggle({ className }: { className?: string }) {
-  const { lang, setLang } = useI18n()
-  return (
-    <ToggleGroup type="single" value={lang} onValueChange={(v) => v && setLang(v as Lang)} aria-label="Language" className={cn('rounded-md p-0.5', className)}>
-      <ToggleGroupItem value="lt" className="rounded px-2 py-1 font-display text-[12px]">LT</ToggleGroupItem>
-      <ToggleGroupItem value="en" className="rounded px-2 py-1 font-display text-[12px]">EN</ToggleGroupItem>
-    </ToggleGroup>
-  )
 }
 
 /* ---------- CS2 main-menu style top bar ---------- */
@@ -109,6 +90,11 @@ function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: T
             {tw?.live ? <LiveDot /> : <BrandIcon name="twitch" className="size-3.5 text-[#a970ff]" />}
             {tw?.live ? `${t('LIVE')} · ${tw.viewers ?? 0}` : t('OFFLINE')}
           </a>
+          <Tooltip content={t('Players')} side="bottom">
+            <a href="/zaidejai" aria-label={t('Players')} className="flex h-9 items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 font-display text-sm font-semibold uppercase text-slate-300 hover:border-ember-500/50 hover:text-white">
+              <Users className="size-4 text-ember-400" /><span className="hidden 2xl:inline">{t('Players')}</span>
+            </a>
+          </Tooltip>
           <LangToggle />
           <ShimmerButton href={LINKS.donate} className="h-9 px-3 lg:px-4"><Heart className="size-4 fill-current" /><span className="hidden sm:inline">{t('Donate')}</span></ShimmerButton>
         </div>
