@@ -26,9 +26,10 @@ module.exports = async (req, res) => {
         const price = x.min_price;
         if (price == null || !x.quantity) continue;
         let e = map.get(base);
-        if (!e) { e = { n: base, w: m.w, p: m.p, c: m.c, r: m.r, i: STEAM + m.i + '/256fx256f', pr: {}, q: 0, u: {} }; map.set(base, e); }
+        if (!e) { e = { n: base, w: m.w, p: m.p, c: m.c, r: m.r, i: STEAM + m.i + '/256fx256f', pr: {}, sp: {}, q: 0, u: {} }; map.set(base, e); }
         const k = WEARS[wm[1]];
         if (e.pr[k] == null || price < e.pr[k]) { e.pr[k] = price; e.u[k] = x.item_page || null; }
+        if (x.suggested_price != null) e.sp[k] = x.suggested_price; // Skinport's fair-price estimate, steadier than one listing
         e.q += x.quantity;
       }
       mem = { at: Date.now(), body: { items: [...map.values()], currency: 'EUR', fetchedAt: new Date().toISOString() } };

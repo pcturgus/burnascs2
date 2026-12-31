@@ -1,6 +1,6 @@
 // Colour-matching and budget logic for the Skins tab (combos, loadouts, sets, wear value).
 export type Wear = 'FN' | 'MW' | 'FT' | 'WW' | 'BS'
-export type MItem = { n: string; w: string; p: string; c: 'k' | 'g' | 'w'; r?: string; i: string; pr: Partial<Record<Wear, number>>; q: number; u: Partial<Record<Wear, string | null>> }
+export type MItem = { n: string; w: string; p: string; c: 'k' | 'g' | 'w'; r?: string; i: string; pr: Partial<Record<Wear, number>>; sp?: Partial<Record<Wear, number>>; q: number; u: Partial<Record<Wear, string | null>> }
 export type Fp = { h: number[]; m: number; d: number; l: number; x: string | null }
 export type Theme = 'all' | 'red' | 'gold' | 'green' | 'blue' | 'purple' | 'mono'
 
@@ -102,7 +102,9 @@ export type Loadout = { slots: { id: string; label: string; s: Skin | null }[]; 
 export function loadout(skins: Skin[], theme: Theme, budget: number, seed: number): Loadout {
   let rnd = seed * 9301 + 49297
   const rand = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280)
-  const cand = SLOTS.map((sl) => skins.filter((s) => sl.pick(s) && inTheme(s, theme)).sort((a, b) => a.price - b.price))
+  // every wear is its own candidate, so a bigger budget buys a better wear of the same skin
+  const expand = (s: Skin): Skin[] => WEAR_ORDER.filter((w) => s.pr[w] != null).map((w) => ({ ...s, price: s.pr[w]!, wear: w, url: s.u[w] || null }))
+  const cand = SLOTS.map((sl) => skins.filter((s) => sl.pick(s) && inTheme(s, theme)).flatMap(expand).sort((a, b) => a.price - b.price))
   const chosen: (Skin | null)[] = cand.map((c) => c[0] || null)
   let note: string | null = null
   const sum = () => chosen.reduce((a, s) => a + (s ? s.price : 0), 0)
@@ -134,16 +136,16 @@ export function setItems(skins: Skin[], pattern: string) {
 }
 
 export type WearDeal = { s: Skin; from: Wear; to: Wear; a: number; b: number; prem: number }
-/** cheapest step up to a better wear (e.g. MW only 5 % more than FT) */
+/** cheapest step up to a better wear, judged on Skinport's suggested (fair) prices so one odd listing can't fake a deal */
 export function wearDeals(skins: Skin[], limit = 18): WearDeal[] {
   const out: WearDeal[] = []
   for (const s of skins) {
-    if (s.c !== 'w') continue
+    if (s.c !== 'w' || !s.sp) continue
     for (const [from, to] of [['FT', 'MW'], ['MW', 'FN'], ['WW', 'FT']] as [Wear, Wear][]) {
-      const a = s.pr[from], b = s.pr[to]
-      if (a == null || b == null || a < 3) continue
+      const a = s.sp[from], b = s.sp[to]
+      if (a == null || b == null || a < 3 || s.pr[to] == null) continue
       const prem = (b - a) / a
-      if (prem < 0.25) out.push({ s, from, to, a, b, prem })
+      if (prem >= -0.05 && prem < 0.2) out.push({ s, from, to, a, b, prem })
     }
   }
   return out.sort((x, y) => x.prem - y.prem).slice(0, limit)

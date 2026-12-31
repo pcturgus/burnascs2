@@ -260,7 +260,7 @@ function WearValue({ skins }: { skins: Skin[] }) {
   const list = useMemo(() => wearDeals(skins), [skins])
   return (
     <div>
-      <div className="mb-3 text-xs text-zinc-400">{t('Skins where the better wear costs almost the same – or even less – than the worse one. Buy the better one.')}</div>
+      <div className="mb-3 text-xs text-zinc-400">{t('Skins where the better wear is worth almost the same as the worse one (Skinport fair price). Buy the better one.')}</div>
       {list.length === 0 ? <Empty text={t('No wear deals right now.')} /> : (
         <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((d) => (
@@ -273,8 +273,8 @@ function WearValue({ skins }: { skins: Skin[] }) {
                   <span className="text-zinc-500">{d.from} {eur0(d.a)}</span><span className="text-zinc-600">→</span><span className="font-semibold text-white">{d.to} {eur0(d.b)}</span>
                 </div>
               </div>
-              <span className={cn('shrink-0 rounded px-2 py-1 font-display text-sm font-bold tabular-nums', d.prem <= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/10 text-amber-300')}>
-                {d.prem <= 0 ? t('cheaper!') : '+' + Math.round(d.prem * 100) + '%'}
+              <span className={cn('shrink-0 rounded px-2 py-1 font-display text-sm font-bold tabular-nums', d.prem <= 0.005 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/10 text-amber-300')}>
+                {d.prem <= 0.005 ? t('same price') : '+' + Math.round(d.prem * 100) + '%'}
               </span>
             </a>
           ))}
