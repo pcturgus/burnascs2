@@ -4,8 +4,9 @@ import { BarChart3, Check, Copy, Crosshair, ExternalLink, Package, Pencil, Sword
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { lvlColor, lvlFromElo } from '@/lib/format'
-import { faceitUrl, leetifyUrl, steamUrl, twitchUrl, useChannelLive, useMe, usePlayerLeetify, youtubeUrl, type LoadState, type Profile } from '@/lib/account'
-import type { Leetify, TwitchState } from '@/lib/types'
+import { faceitUrl, leetifyUrl, steamUrl, twitchUrl, useChannelLive, useMe, usePlayerLeetify, useYtLive, youtubeUrl, type LoadState, type Profile } from '@/lib/account'
+import { mergeLive } from '@/lib/data'
+import type { Leetify, LiveState } from '@/lib/types'
 import { PremierBadge } from '@/components/cs/PremierBadge'
 import { LiveDot } from '@/components/cs/Chrome'
 import { SpotlightCard } from '@/components/fx/SpotlightCard'
@@ -40,7 +41,7 @@ function LinkBtn({ href, children, className }: { href: string; children: React.
   return <a href={href} target="_blank" rel="noopener nofollow" className={cn('inline-flex h-9 items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-3 text-[13px] font-semibold text-slate-200 transition hover:border-white/25 hover:text-white', className)}>{children}</a>
 }
 
-function About({ p, lt, state, tw, owner }: { p: Profile; lt: Leetify | null; state: LoadState; tw: TwitchState | null; owner: boolean }) {
+function About({ p, lt, state, tw, owner }: { p: Profile; lt: Leetify | null; state: LoadState; tw: LiveState | null; owner: boolean }) {
   const { t } = useI18n()
   const toast = useToast()
   const [copied, setCopied] = useState(false)
@@ -71,9 +72,9 @@ function About({ p, lt, state, tw, owner }: { p: Profile; lt: Leetify | null; st
           <div className="min-w-0 flex-[999_1_360px]">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-display text-4xl font-bold uppercase leading-none text-white lg:text-5xl">{p.name}</h1>
-              {tw?.live && l.twitch && (
-                <a href={twitchUrl(l.twitch)} target="_blank" rel="noopener" className="inline-flex h-7 items-center gap-2 rounded-md border border-red-500/50 bg-red-500/15 px-2.5 font-display text-[13px] font-semibold uppercase text-red-200">
-                  <LiveDot />{t('LIVE')} · {tw.viewers ?? 0}
+              {tw?.live && (
+                <a href={tw.url} target="_blank" rel="noopener" className="inline-flex h-7 items-center gap-2 rounded-md border border-red-500/50 bg-red-500/15 px-2.5 font-display text-[13px] font-semibold uppercase text-red-200">
+                  <LiveDot /><BrandIcon name={tw.platform === 'youtube' ? 'youtube' : 'twitch'} className="size-3.5" />{t('LIVE')}{tw.viewers != null ? ` · ${tw.viewers}` : ''}
                 </a>
               )}
             </div>
@@ -168,7 +169,10 @@ export function Player({ slug }: { slug: string }) {
 
   const p = res.p
   const { state, data: lt } = usePlayerLeetify(p?.steamId)
-  const tw = useChannelLive(p?.data.links?.twitch)
+  const twRaw = useChannelLive(p?.data.links?.twitch)
+  const ytRaw = useYtLive(p?.data.links?.youtube)
+  const links = p?.data.links || {}
+  const tw = p ? mergeLive(twRaw, ytRaw, links.twitch ? twitchUrl(links.twitch) : '', links.youtube ? youtubeUrl(links.youtube) : '') : null
   const owner = !!(p && me.user && me.user.steamId === p.steamId)
   const tabs = TAB_META.filter((x) => x.id !== 'matches' || p?.data.showMatches !== false)
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Leetify, TwitchState } from './types'
+import type { Leetify, TwitchState, YtLive } from './types'
 
 export type ProfileData = {
   settings?: { dpi?: string; sens?: string; res?: string; aspect?: string; hz?: string; scaling?: string; crosshair?: string }
@@ -70,6 +70,23 @@ export function useChannelLive(channel?: string) {
       .catch(() => {})
     return () => { off = true }
   }, [channel])
+  return s
+}
+
+/** YouTube live status for a stored link ('@handle' or 'channel/UC…'). */
+export function useYtLive(link?: string) {
+  const [s, setS] = useState<YtLive | null>(null)
+  useEffect(() => {
+    if (!link) return
+    const q = link.startsWith('@') ? 'handle=' + encodeURIComponent(link) : link.startsWith('channel/') ? 'ch=' + encodeURIComponent(link.slice(8)) : ''
+    if (!q) return
+    let off = false
+    fetch('/api/youtube?live=1&' + q)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => !off && j && typeof j.live === 'boolean' && setS(j))
+      .catch(() => {})
+    return () => { off = true }
+  }, [link])
   return s
 }
 

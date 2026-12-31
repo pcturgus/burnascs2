@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Swords, TrendingUp } from 'lucide-react'
+import { MonitorPlay, Swords, TrendingUp } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fdate, isn, lvlColor, lvlFromElo, mean, mapName } from '@/lib/format'
-import type { Leetify, TwitchState } from '@/lib/types'
+import type { Leetify, LiveState } from '@/lib/types'
 import { LINKS, RIVE_SRC } from '@/data/content'
 import { prepRows } from '@/lib/matches'
 import { FACEIT_PEAK } from '@/lib/data'
@@ -52,7 +52,7 @@ function StatRow({ label, value, bar, color, sub }: { label: string; value: Reac
   )
 }
 
-export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; go: (t: TabId) => void }) {
+export function Overview({ lt, tw, go }: { lt: Leetify; tw: LiveState | null; go: (t: TabId) => void }) {
   const { t, lang } = useI18n()
   const isLg = useIsLg()
   const all = useMemo(() => prepRows(lt), [lt])
@@ -140,7 +140,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
             <div className="mb-2 flex items-center gap-3">
               <img src="/img/cs2-logo.webp" alt="Counter-Strike 2" className="h-5 w-auto opacity-90" />
               {tw?.live
-                ? <button onClick={() => go('twitch')} className="inline-flex items-center gap-1.5 rounded-[3px] border border-red-500/50 bg-red-500/15 py-0.5 pl-1 pr-2.5 font-display text-sm font-semibold uppercase text-red-200"><LiveLottie className="size-5" />{t('LIVE')} · {tw.viewers ?? 0}</button>
+                ? <button onClick={() => go('watch')} className="inline-flex items-center gap-1.5 rounded-[3px] border border-red-500/50 bg-red-500/15 py-0.5 pl-1 pr-2.5 font-display text-sm font-semibold uppercase text-red-200"><LiveLottie className="size-5" /><BrandIcon name={tw.platform === 'youtube' ? 'youtube' : 'twitch'} className="size-3.5" />{t('LIVE')}{tw.viewers != null ? ` · ${tw.viewers}` : ''}</button>
                 : <span className="font-display text-sm text-slate-500">{t('Last updated')}: {fdate(lt.fetchedAt, lang)}</span>}
             </div>
             <h1 className="whitespace-nowrap font-display font-extrabold uppercase leading-[0.82] tracking-tight" style={{ fontSize: 'clamp(4rem, min(8.4vw, 15vh), 10rem)' }}>
@@ -157,12 +157,14 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <Magnet strength={0.2}>
-                <a href={LINKS.twitch} target="_blank" rel="noopener"
-                  className={cn('group relative inline-flex h-12 items-center gap-2.5 overflow-hidden rounded-[4px] bg-[#9146ff] px-6 font-display text-lg font-bold uppercase tracking-wide text-white shadow-[0_10px_30px_-10px_#9146ff] transition hover:bg-[#a46bff]', tw?.live && 'animate-pulsate [--distance:10px] [--duration:1.6s] [--pulse-color:rgba(145,70,255,.45)]')}>
+                <button onClick={() => go('watch')}
+                  className={cn('group relative inline-flex h-12 items-center gap-2.5 overflow-hidden rounded-[4px] px-6 font-display text-lg font-bold uppercase tracking-wide text-white transition',
+                    tw?.platform === 'youtube' ? 'bg-[#ff0033] shadow-[0_10px_30px_-10px_#ff0033] hover:bg-[#ff2a52]' : 'bg-[#9146ff] shadow-[0_10px_30px_-10px_#9146ff] hover:bg-[#a46bff]',
+                    tw?.live && (tw.platform === 'youtube' ? 'animate-pulsate [--distance:10px] [--duration:1.6s] [--pulse-color:rgba(255,0,51,.45)]' : 'animate-pulsate [--distance:10px] [--duration:1.6s] [--pulse-color:rgba(145,70,255,.45)]'))}>
                   <span className="absolute inset-0 -translate-x-full bg-[linear-gradient(100deg,transparent_20%,rgba(255,255,255,.35)_50%,transparent_80%)] transition-transform duration-700 group-hover:translate-x-full" />
-                  {tw?.live ? <LiveLottie className="-ml-1 size-6" /> : <BrandIcon name="twitch" className="size-5" />}
-                  {t('Watch stream')}
-                </a>
+                  {tw?.live ? <LiveLottie className="-ml-1 size-6" /> : <MonitorPlay className="size-5" />}
+                  {tw?.live ? (tw.platform === 'youtube' ? t('Watch on YouTube') : t('Watch on Twitch')) : t('Watch stream')}
+                </button>
               </Magnet>
               <button onClick={() => go('matches')} className="inline-flex h-12 items-center gap-2 rounded-[4px] border border-white/15 bg-white/[0.04] px-5 font-display text-lg font-semibold uppercase text-slate-200 transition hover:border-white/30 hover:text-white">
                 <Swords className="size-4" />{t('Matches')}

@@ -1,9 +1,9 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BarChart3, Crosshair, Gem, Heart, Home, Package, Swords, Trophy, Users } from 'lucide-react'
-import { useLeetify, useTwitch } from '@/lib/data'
+import { BarChart3, Crosshair, Gem, Heart, Home, MonitorPlay, Package, Swords, Trophy, Users } from 'lucide-react'
+import { useLeetify, useLive } from '@/lib/data'
 import { useI18n } from '@/lib/i18n'
-import type { Leetify, TwitchState } from '@/lib/types'
+import type { Leetify, LiveState } from '@/lib/types'
 import { LINKS } from '@/data/content'
 import { cn } from '@/lib/utils'
 import { LangToggle, LiveDot } from '@/components/cs/Chrome'
@@ -29,7 +29,7 @@ export const TABS = [
   { id: 'matches', label: 'Matches', icon: Swords, color: '#e0a23a' },
   { id: 'settings', label: 'Settings', icon: Crosshair, color: '#00ffd4' },
   { id: 'gear', label: 'Gear', icon: Package, color: '#e0a23a' },
-  { id: 'twitch', label: 'Watch', icon: null, color: '#9146ff' },
+  { id: 'watch', label: 'Watch', icon: MonitorPlay, color: '#9146ff' },
   { id: 'pro', label: 'Pro', icon: Trophy, color: '#e0a23a' },
   { id: 'skins', label: 'Skins', icon: Gem, color: '#e0a23a' },
 ] as const
@@ -37,11 +37,11 @@ export type TabId = (typeof TABS)[number]['id']
 
 function TabIcon({ tab, className }: { tab: (typeof TABS)[number]; className?: string }) {
   const Icon = tab.icon
-  return Icon ? <Icon className={className} /> : <BrandIcon name="twitch" className={className} />
+  return <Icon className={className} />
 }
 
 /* ---------- CS2 main-menu style top bar ---------- */
-function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: TwitchState | null; lt: Leetify }) {
+function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: LiveState | null; lt: Leetify }) {
   const { t } = useI18n()
   return (
     <motion.header
@@ -74,7 +74,7 @@ function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: T
                 >
                   <TabIcon tab={x} className={cn('hidden size-4 transition-colors 2xl:block', on ? '' : 'opacity-60 group-hover:opacity-100')} />
                   {t(x.label)}
-                  {x.id === 'twitch' && tw?.live && <LiveDot />}
+                  {x.id === 'watch' && tw?.live && <LiveDot />}
                   {on && (
                     <motion.span layoutId="tab-under" className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-sm" style={{ background: x.color, boxShadow: `0 0 16px 1px ${x.color}` }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
                   )}
@@ -87,10 +87,15 @@ function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: T
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <a href={LINKS.twitch} target="_blank" rel="noopener" className={cn('hidden h-9 items-center gap-2 rounded-md border px-3 font-display text-sm font-semibold uppercase xl:flex', tw?.live ? 'border-red-500/50 bg-red-500/15 text-red-200' : 'border-white/10 bg-white/[0.03] text-slate-300 hover:text-white')}>
-            {tw?.live ? <LiveDot /> : <BrandIcon name="twitch" className="size-3.5 text-[#a970ff]" />}
-            {tw?.live ? `${t('LIVE')} · ${tw.viewers ?? 0}` : t('OFFLINE')}
-          </a>
+          {tw?.live ? (
+            <a href={tw.url} target="_blank" rel="noopener" className="hidden h-9 items-center gap-2 rounded-md border border-red-500/50 bg-red-500/15 px-3 font-display text-sm font-semibold uppercase text-red-200 xl:flex">
+              <LiveDot /><BrandIcon name={tw.platform === 'youtube' ? 'youtube' : 'twitch'} className="size-3.5" />{t('LIVE')}{tw.viewers != null ? ` · ${tw.viewers}` : ''}
+            </a>
+          ) : (
+            <button onClick={() => go('watch')} className="hidden h-9 items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-3 font-display text-sm font-semibold uppercase text-slate-300 hover:text-white xl:flex">
+              <BrandIcon name="twitch" className="size-3.5 text-[#a970ff]" /><BrandIcon name="youtube" className="size-3.5 text-[#ff0033]" />{t('OFFLINE')}
+            </button>
+          )}
           <Tooltip content={t('Players')} side="bottom">
             <a href="/zaidejai" aria-label={t('Players')} className="flex h-9 items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 font-display text-sm font-semibold uppercase text-slate-300 hover:border-ember-500/50 hover:text-white">
               <Users className="size-4 text-ember-400" /><span className="hidden 2xl:inline">{t('Players')}</span>
@@ -123,13 +128,14 @@ function MobileDock({ tab, go }: { tab: TabId; go: (t: TabId) => void }) {
 }
 
 const readHash = (): TabId => {
-  const h = location.hash.replace('#', '') === 'youtube' ? 'twitch' : location.hash.replace('#', '')
+  const raw = location.hash.replace('#', '')
+  const h = raw === 'youtube' || raw === 'twitch' ? 'watch' : raw
   return (TABS.find((x) => x.id === h)?.id as TabId) || 'overview'
 }
 
 export default function App() {
   const { data: lt, live } = useLeetify()
-  const tw = useTwitch()
+  const tw = useLive()
   const [tab, setTab] = useState<TabId>(readHash)
   const ytStart = useMemo(() => location.hash === '#youtube', [])
   const [dir, setDir] = useState(1)
@@ -187,7 +193,7 @@ export default function App() {
     matches: <MatchesPanel lt={lt} />,
     settings: <SettingsPanel />,
     gear: <GearPanel />,
-    twitch: <WatchPanel tw={tw} initialList={ytStart ? 'yt' : 'clips'} />,
+    watch: <WatchPanel tw={tw} initialList={ytStart ? 'yt' : 'clips'} />,
     pro: <ProPanel />,
     skins: <SkinsPanel />,
   }[tab]

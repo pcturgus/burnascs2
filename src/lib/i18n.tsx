@@ -3,6 +3,11 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  "Watch on YouTube": "Žiūrėti YouTube",
+  "Watch on Twitch": "Žiūrėti Twitch",
+  "YouTube live": "YouTube transliacija",
+  "Past streams": "Ankstesnės transliacijos",
+  "Stream platform": "Transliacijos platforma",
   "Live, clips & videos": "Transliacija, klipai ir vaizdo įrašai",
   "Your profile": "Tavo profilis",
   "That profile link is already taken.": "Tokia profilio nuoroda jau užimta.",

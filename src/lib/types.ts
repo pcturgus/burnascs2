@@ -18,4 +18,7 @@ export type Leetify = {
   recent_matches: Match[]
 }
 export type TwitchState = { live: boolean; viewers?: number; title?: string; game?: string; startedAt?: string }
+export type YtLive = { live: boolean; id?: string; title?: string; viewers?: number }
+/** Live status across platforms: where the stream is on right now (Twitch wins if both are live). */
+export type LiveState = TwitchState & { platform: 'twitch' | 'youtube' | null; url: string; twitchLive: boolean; ytLive: boolean; ytId?: string }
 export type Clip = { id: string; title: string; url: string; thumb: string; views: number; created: string; duration: number }

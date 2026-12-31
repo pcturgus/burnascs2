@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import fallback from '@/data/fallback.json'
-import type { Clip, Leetify, TwitchState } from './types'
+import type { Clip, Leetify, LiveState, TwitchState, YtLive } from './types'
+import { LINKS } from '@/data/content'
 
 export const FACEIT_PEAK = 2790
 export const CHANNEL = 'burnascs2'
@@ -66,4 +67,28 @@ export function useYouTube(fallback: YtVideo[]) {
     return () => { off = true }
   }, [])
   return list
+}
+
+export function mergeLive(tw: TwitchState | null, yt: YtLive | null, twitchUrl: string, ytChannelUrl: string): LiveState {
+  if (tw?.live) return { ...tw, platform: 'twitch', url: twitchUrl, twitchLive: true, ytLive: !!yt?.live, ytId: yt?.id }
+  if (yt?.live) return { live: true, viewers: yt.viewers, title: yt.title, platform: 'youtube', url: yt.id ? `https://www.youtube.com/watch?v=${yt.id}` : ytChannelUrl, twitchLive: false, ytLive: true, ytId: yt.id }
+  return { live: false, platform: null, url: twitchUrl, twitchLive: false, ytLive: false }
+}
+
+/** Burnas live status on Twitch and YouTube, refreshed every minute. null until the first answer. */
+export function useLive(): LiveState | null {
+  const [tw, setTw] = useState<TwitchState | null>(null)
+  const [yt, setYt] = useState<YtLive | null>(null)
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    let off = false
+    const load = () => Promise.allSettled([
+      fetch('/api/twitch').then((r) => (r.ok ? r.json() : null)).then((j) => { if (!off && j && typeof j.live === 'boolean') setTw(j) }),
+      fetch('/api/youtube?live=1').then((r) => (r.ok ? r.json() : null)).then((j) => { if (!off && j && typeof j.live === 'boolean') setYt(j) }),
+    ]).then(() => { if (!off) setDone(true) })
+    load()
+    const id = setInterval(load, 60_000)
+    return () => { off = true; clearInterval(id) }
+  }, [])
+  return done ? mergeLive(tw, yt, LINKS.twitch, LINKS.youtube + '/live') : null
 }

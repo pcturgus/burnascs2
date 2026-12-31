@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowUpRight, ExternalLink, Eye, Play } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fday, fmt, twDur } from '@/lib/format'
 import { CHANNEL, useClips, useYouTube } from '@/lib/data'
-import type { Clip, TwitchState } from '@/lib/types'
+import type { Clip, LiveState } from '@/lib/types'
 import { LINKS, YT } from '@/data/content'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ const HOST = typeof location !== 'undefined' ? location.hostname || 'localhost' 
 
 type Src = { kind: 'stream' } | { kind: 'clip'; clip: Clip } | { kind: 'yt'; i: number }
 
-export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | null; initialList?: 'clips' | 'yt' }) {
+export function WatchPanel({ tw, initialList = 'clips' }: { tw: LiveState | null; initialList?: 'clips' | 'yt' }) {
   const { t, lang } = useI18n()
   const clips = useClips()
   const videos = useYouTube(YT)
@@ -32,7 +32,11 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
   const [loaded, setLoaded] = useState(false)
   const [src, setSrc] = useState<Src>(initialList === 'yt' ? { kind: 'yt', i: 0 } : { kind: 'stream' })
   const [ytPlay, setYtPlay] = useState(false)
-  const show = loaded || !!tw?.live
+  const [pick, setPick] = useState<'twitch' | 'youtube' | null>(null)
+  // which platform the stream player shows: the user's pick, else wherever Burnas is live (Twitch if both / neither)
+  const plat = pick ?? (tw?.platform === 'youtube' ? 'youtube' : 'twitch')
+  const platLive = plat === 'youtube' ? !!tw?.ytLive : !!tw?.twitchLive
+  const show = loaded || !!tw?.twitchLive
   const list = useMemo(() => {
     const l = (clips || []).slice()
     if (sort === 'latest') l.sort((a, b) => +new Date(b.created) - +new Date(a.created))
@@ -40,13 +44,13 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
     return l.slice(0, 20)
   }, [clips, sort])
   const yt = src.kind === 'yt' ? videos[src.i] || videos[0] : null
-  const isYt = src.kind === 'yt'
+  const isYt = src.kind === 'yt' || (src.kind === 'stream' && plat === 'youtube')
   const accent = isYt ? '#ff0033' : '#9146ff'
 
   const status = src.kind === 'clip'
     ? `${t('Now playing')}: ${src.clip.title}`
-    : isYt ? yt!.t
-    : tw?.live ? [tw.game, tw.viewers != null ? `${fmt(tw.viewers)} ${t('viewers')}` : null, tw.title].filter(Boolean).join(' · ') : t('CS2 streams, clips and highlights')
+    : yt ? yt.t
+    : platLive && tw ? [tw.platform === plat ? tw.game : null, tw.platform === plat && tw.viewers != null ? `${fmt(tw.viewers)} ${t('viewers')}` : null, tw.platform === plat ? tw.title : null].filter(Boolean).join(' · ') || t('LIVE') : t('CS2 streams, clips and highlights')
 
   return (
     <div className="flex flex-col gap-3 lg:h-full lg:min-h-[600px] lg:gap-4">
@@ -65,10 +69,24 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 font-display text-base font-bold text-white">
                 @BurnasCS2
-                {!isYt && tw && (tw.live ? <Badge variant="live"><LiveLottie className="-my-1 -ml-1.5 size-5" />{t('LIVE')}</Badge> : <Badge>{t('OFFLINE')}</Badge>)}
+                {src.kind === 'stream' && tw && (platLive ? <Badge variant="live"><LiveLottie className="-my-1 -ml-1.5 size-5" />{t('LIVE')}</Badge> : <Badge>{t('OFFLINE')}</Badge>)}
               </div>
               <div className="truncate text-xs text-zinc-400">{status}</div>
             </div>
+            {src.kind === 'stream' && (
+              <div className="flex gap-1 rounded-md bg-black/30 p-1" role="group" aria-label={t('Stream platform')}>
+                {(['twitch', 'youtube'] as const).map((p) => {
+                  const on = plat === p, isLive = p === 'youtube' ? tw?.ytLive : tw?.twitchLive
+                  return (
+                    <button key={p} onClick={() => setPick(p)} aria-pressed={on}
+                      className={cn('inline-flex h-8 items-center gap-1.5 rounded px-2.5 font-display text-[13px] font-semibold uppercase transition', on ? (p === 'youtube' ? 'bg-[#ff0033] text-white' : 'bg-[#9146ff] text-white') : 'text-slate-300 hover:text-white')}>
+                      <BrandIcon name={p} className="size-3.5" />{p === 'youtube' ? 'YouTube' : 'Twitch'}
+                      {isLive && <span className="size-1.5 rounded-full bg-red-400 shadow-[0_0_6px_#f87171]" />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             {src.kind !== 'stream' && <Button variant="glass" size="sm" onClick={() => { setSrc({ kind: 'stream' }); setYtPlay(false) }}><ArrowLeft />{t('Back to stream')}</Button>}
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center lg:[container-type:size]">
@@ -88,6 +106,19 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
                     </motion.button>
                   )}
                 </AnimatePresence>
+              ) : plat === 'youtube' ? (
+                tw?.ytLive && tw.ytId ? (
+                  <iframe key={'live' + tw.ytId} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(tw.ytId)}?autoplay=1&mute=1&rel=0`} allow="autoplay; fullscreen" allowFullScreen className="absolute inset-0 size-full border-0" title="YouTube live" />
+                ) : (
+                  <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_30%,rgba(255,0,51,.28),transparent_65%),linear-gradient(135deg,#200a10,#0d0a0c)] text-center">
+                    <div>
+                      <div className="mx-auto mb-4 grid size-16 place-items-center rounded-lg bg-[#ff0033]/20 text-[#ff4d6d] ring-1 ring-[#ff0033]/40"><BrandIcon name="youtube" className="size-8" /></div>
+                      <div className="font-display text-xl font-bold text-white">{t('YouTube live')}</div>
+                      <div className="mb-4 mt-1 text-xs text-zinc-400">{t('Offline right now')} · youtube.com/@BurnasCS2</div>
+                      <Button asChild variant="youtube"><a href={`${LINKS.youtube}/streams`} target="_blank" rel="noopener">{t('Past streams')} <ExternalLink /></a></Button>
+                    </div>
+                  </div>
+                )
               ) : show ? (
                 <iframe src={`https://player.twitch.tv/?channel=${CHANNEL}&parent=${encodeURIComponent(HOST)}&muted=true`} allowFullScreen className="absolute inset-0 size-full border-0" title="Twitch stream" />
               ) : (
@@ -100,7 +131,7 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
                   </div>
                 </div>
               )}
-              {tw?.live && src.kind === 'stream' && <BorderBeam from="#9146ff" to="#ff4d6d" size={320} />}
+              {platLive && src.kind === 'stream' && (plat === 'twitch' ? show : !!tw?.ytId) && <BorderBeam from={plat === 'youtube' ? '#ff0033' : '#9146ff'} to="#ff4d6d" size={320} />}
             </div>
           </div>
         </div>
