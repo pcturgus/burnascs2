@@ -103,7 +103,7 @@ function Matches() {
   const live = (d?.upcoming || []).filter((m) => m.status === 'live')
   const list = tab === 'up' ? (d?.upcoming || []).filter((m) => m.status !== 'live') : d?.recent || []
   return (
-    <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-8">
+    <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
       <div className="mb-3 flex items-center gap-1">
         {([['up', t('Upcoming')], ['rec', t('Results')]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={cn('relative px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wide transition-colors', tab === k ? 'text-white' : 'text-zinc-500 hover:text-zinc-300')}>
@@ -114,7 +114,7 @@ function Matches() {
         <span className="ml-auto text-[11px] text-zinc-500">{t('Times in your time zone')}</span>
       </div>
       {err ? <Empty text={t('Pro match data is unavailable right now.')} /> : !d ? <Skel /> : (
-        <div className="space-y-2">
+        <div data-lenis-prevent className="space-y-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
           {live.length > 0 && tab === 'up' && live.map((m) => <MatchRow key={m.id} m={m} lang={lang} past={false} />)}
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-2">
@@ -131,14 +131,14 @@ function Rankings() {
   const { t, lang } = useI18n()
   const { d, err } = useCito<{ teams: Ranked[]; date?: string }>('s=rankings')
   return (
-    <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-4">
+    <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-3 lg:col-start-10 lg:row-start-1">
       <div className="mb-3 flex items-baseline gap-2">
         <Trophy className="size-4 self-center text-ember-400" />
         <span className="font-display text-sm font-bold uppercase tracking-wide text-white">{t('VRS ranking')}</span>
         {d?.date && <span className="ml-auto text-[11px] text-zinc-500">{new Date(d.date).toLocaleDateString(lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'short' })}</span>}
       </div>
       {err ? <Empty text={t('Ranking is unavailable right now.')} /> : !d ? <Skel n={8} /> : (
-        <ol className="space-y-0.5">
+        <ol data-lenis-prevent className="space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
           {d.teams.map((x) => (
             <li key={x.rank + x.name} className={cn('flex items-center gap-2.5 rounded px-2 py-1.5 hover:bg-white/[0.04]', x.rank <= 3 && 'bg-ember-500/[0.06]')}>
               <span className={cn('w-6 text-right font-display text-sm font-bold tabular-nums', x.rank <= 3 ? 'text-ember-400' : 'text-zinc-500')}>{x.rank}</span>
@@ -185,11 +185,11 @@ function Players() {
   const bar = (v: number) => 12 + 88 * (max > min ? (v - min) / (max - min) : 1) // spread the small differences
   return (
     <>
-      <div className="glass rounded-md p-4 lg:col-span-8">
+      <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-4 lg:col-start-6 lg:row-span-2 lg:row-start-1">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="font-display text-sm font-bold uppercase tracking-wide text-white">{t('Top players')}</span>
           <span className="text-[11px] text-zinc-500">{t('VRS top 30 teams · last 90 days · min. 20 maps')}</span>
-          <div className="ml-auto inline-flex flex-wrap rounded-md border border-white/10 p-0.5">
+          <div className="inline-flex flex-wrap rounded-md border border-white/10 p-0.5">
             {METRICS.map((x) => (
               <button key={x.k} onClick={() => setM(x.k)} className={cn('rounded px-2.5 py-1 text-xs font-semibold transition-colors', m === x.k ? 'bg-ember-500/20 text-white' : 'text-zinc-400 hover:text-zinc-200')}>{t(x.l)}</button>
             ))}
@@ -197,9 +197,9 @@ function Players() {
         </div>
         {err ? <Empty text={t('Player stats are unavailable right now.')} /> : !d ? <Skel n={6} /> : list.length === 0 ? <Empty text={t('No player stats yet.')} /> : (
           <>
-            <ol className="space-y-1">
-              {list.slice(0, all ? 40 : 10).map((p, i) => (
-                <li key={p.name + p.team} className={cn('grid grid-cols-[28px_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 hover:bg-white/[0.04]', i < 3 && 'bg-ember-500/[0.06]')}>
+            <ol data-lenis-prevent className="space-y-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
+              {list.slice(0, 40).map((p, i) => (
+                <li key={p.name + p.team} className={cn('grid-cols-[28px_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 hover:bg-white/[0.04]', i < 3 && 'bg-ember-500/[0.06]', i >= 10 && !all ? 'hidden lg:grid' : 'grid')}>
                   <span className={cn('text-right font-display text-sm font-bold tabular-nums', i < 3 ? 'text-ember-400' : 'text-zinc-500')}>{i + 1}</span>
                   <Face p={p} />
                   <div className="min-w-0">
@@ -216,14 +216,14 @@ function Players() {
                 </li>
               ))}
             </ol>
-            {list.length > 10 && <div className="mt-2 flex justify-center"><button onClick={() => setAll((x) => !x)} className="rounded-full border border-white/10 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/25 hover:text-white">{all ? t('Show less') : t('Show more')} ({Math.min(40, list.length)})</button></div>}
+            {list.length > 10 && <div className="mt-2 flex justify-center lg:hidden"><button onClick={() => setAll((x) => !x)} className="rounded-full border border-white/10 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/25 hover:text-white">{all ? t('Show less') : t('Show more')} ({Math.min(40, list.length)})</button></div>}
           </>
         )}
       </div>
-      <div className="glass flex flex-col rounded-md p-4 lg:col-span-4">
+      <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-3 lg:col-start-10 lg:row-start-2">
         <div className="mb-3 flex items-center gap-2"><Flag className="size-4 text-ember-400" /><span className="font-display text-sm font-bold uppercase tracking-wide text-white">{t('Lithuanians in the pro scene')}</span></div>
         {err ? <Empty text={t('Player stats are unavailable right now.')} /> : !d ? <Skel n={2} /> : d.lt.length === 0 ? <Empty text={t('No Lithuanian players in the top 200 right now.')} /> : (
-          <div className="space-y-2">
+          <div data-lenis-prevent className="space-y-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
             {d.lt.map((p) => (
               <div key={p.name} className="flex items-center gap-3 rounded-md bg-black/25 p-3">
                 <Face p={p} size="size-14" />
@@ -249,12 +249,13 @@ function Players() {
 export function ProPanel() {
   const { t } = useI18n()
   return (
-    <div className="flex flex-col gap-3 lg:gap-4">
+    <div className="flex flex-col gap-3 lg:h-full lg:min-h-[620px] lg:gap-4">
       <PanelHeader index="08" eyebrow={t('Pro scene')} title={t('Pro CS2 scene')} accent="#e0a23a" />
-      <Reveal className="grid gap-3 lg:grid-cols-12 lg:gap-4">
+      {/* desktop: one screen, three columns that each scroll on their own; phone: stacked */}
+      <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-4">
         <Matches />
-        <Rankings />
         <Players />
+        <Rankings />
       </Reveal>
     </div>
   )
