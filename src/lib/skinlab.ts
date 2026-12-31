@@ -82,7 +82,7 @@ function seeded(seed: number) {
  * match:   best colour match first
  * seed > 0 shuffles among the good results ("Another set").
  */
-export function combos(skins: Skin[], theme: Theme, budget: number, mode: ComboMode = 'closest', seed = 0, limit = 12): Combo[] {
+export function combos(skins: Skin[], theme: Theme, budget: number, mode: ComboMode = 'closest', seed = 0, limit = 300): Combo[] {
   const ks = skins.filter((s) => s.c === 'k' && s.fp && s.price < budget && inTheme(s, theme))
   const gs = skins.filter((s) => s.c === 'g' && s.fp && s.price < budget && inTheme(s, theme))
   const all: Combo[] = []
@@ -109,14 +109,14 @@ export function combos(skins: Skin[], theme: Theme, budget: number, mode: ComboM
   const rank = (c: Combo) =>
     mode === 'cheap' ? -c.total : mode === 'match' ? c.score : (c.total / budget) * 0.65 + c.score * 0.35
   all.sort((a, b) => rank(b) - rank(a))
-  let pool = all.slice(0, seed ? 60 : all.length)
+  let pool = all.slice(0, seed ? 400 : all.length)
   if (seed) { const r = seeded(seed); pool = pool.map((c) => [r(), c] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]) }
-  // variety: one per glove skin, max two per knife finish
-  const perG = new Set<string>(), perK = new Map<string, number>(), out: Combo[] = []
+  // variety: each glove skin and each knife finish at most 3 times
+  const perG = new Map<string, number>(), perK = new Map<string, number>(), out: Combo[] = []
   for (const c of pool) {
-    const ki = perK.get(c.k.p) || 0
-    if (perG.has(c.g.n) || ki >= 2) continue
-    perG.add(c.g.n); perK.set(c.k.p, ki + 1); out.push(c)
+    const gi = perG.get(c.g.n) || 0, ki = perK.get(c.k.p) || 0
+    if (gi >= 3 || ki >= 3) continue
+    perG.set(c.g.n, gi + 1); perK.set(c.k.p, ki + 1); out.push(c)
     if (out.length >= limit) break
   }
   return out.sort((a, b) => rank(b) - rank(a))

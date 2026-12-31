@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowDown, ArrowUp, Dices, ExternalLink, Gem, Layers, Palette, Shirt, Sparkles, TrendingDown, Wand2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
@@ -161,6 +161,30 @@ function NoColours() {
   return <Empty text={t('Colour data is still being prepared. It appears after the next site deploy.')} />
 }
 
+/* show `step` more items whenever the sentinel scrolls into view (with a button as fallback) */
+function useMore(total: number, key: unknown, step = 12) {
+  const [n, setN] = useState(step)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => setN(step), [key, step])
+  useEffect(() => {
+    const el = ref.current
+    if (!el || n >= total) return
+    const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) setN((x) => Math.min(total, x + step)) }, { rootMargin: '400px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [n, total, step])
+  return { n, ref, more: () => setN((x) => Math.min(total, x + step)) }
+}
+function MoreBar({ m, total }: { m: ReturnType<typeof useMore>; total: number }) {
+  const { t } = useI18n()
+  if (m.n >= total) return total > 12 ? <div className="py-4 text-center text-[11px] text-zinc-600">{t('That is all')} · {total}</div> : null
+  return (
+    <div ref={m.ref} className="flex justify-center py-4">
+      <button onClick={m.more} className="rounded-full border border-white/10 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/25 hover:text-white">{t('Show more')} ({total - m.n})</button>
+    </div>
+  )
+}
+
 /* ---------- 1. knife + gloves combos ---------- */
 function Seg<T extends string>({ value, set, options }: { value: T; set: (v: T) => void; options: [T, string][] }) {
   return (
@@ -182,6 +206,7 @@ function Combos({ skins, colours }: { skins: Skin[]; colours: boolean }) {
   const [mode, setMode] = useState<ComboMode>('closest')
   const [seed, setSeed] = useState(0)
   const list = useMemo(() => (colours ? combos(skins, theme, budget, mode, seed) : []), [skins, theme, budget, mode, seed, colours])
+  const more = useMore(list.length, list)
   return (
     <div>
       <Controls theme={theme} setTheme={(x) => { setTheme(x); setSeed(0) }} budget={budget} setBudget={(b) => { setBudget(b); setSeed(0) }}
@@ -190,9 +215,11 @@ function Combos({ skins, colours }: { skins: Skin[]; colours: boolean }) {
           <RollBtn onClick={() => setSeed((x) => x + 1)} label={t('Other combos')} />
         </div>} />
       {!colours ? <NoColours /> : list.length === 0 ? <Empty text={t('No matching combo for this budget. Try a bigger budget or another colour.')} /> : (
+        <>
+        <div className="mb-2 text-[11px] text-zinc-500">{t('Found')} <b className="text-zinc-300">{list.length}</b> {t('matching combos')}</div>
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((c, i) => (
-            <motion.div key={c.g.n + c.g.wear + c.k.n + c.k.wear} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+          {list.slice(0, more.n).map((c, i) => (
+            <motion.div key={c.g.n + c.g.wear + c.k.n + c.k.wear} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 12) * 0.03 }}
               className="relative overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-black/30 p-3">
               <div className="absolute -right-6 -top-6 size-28 rounded-full blur-3xl" style={{ background: c.k.fp?.x || '#888', opacity: 0.25 }} />
               <div className="relative flex items-center gap-2">
@@ -211,6 +238,8 @@ function Combos({ skins, colours }: { skins: Skin[]; colours: boolean }) {
             </motion.div>
           ))}
         </div>
+        <MoreBar m={more} total={list.length} />
+        </>
       )}
     </div>
   )
@@ -277,6 +306,7 @@ function Sets({ skins }: { skins: Skin[] }) {
   const avail = useMemo(() => SETS.filter((p) => skins.some((s) => s.p === p)), [skins])
   const [p, setP] = useState(avail[0] || 'Asiimov')
   const set = useMemo(() => setItems(skins, p), [skins, p])
+  const more = useMore(set.list.length, p, 24)
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-1.5">
@@ -289,8 +319,9 @@ function Sets({ skins }: { skins: Skin[] }) {
         {set.list.length > set.guns.length && <div><span className="text-[11px] uppercase tracking-wider text-zinc-500">{t('With knives & gloves')} </span><span className="font-display text-xl font-bold tabular-nums text-ember-300">{eur0(set.total)}</span><span className="text-[11px] text-zinc-500"> · {set.list.length} {t('items')}</span></div>}
       </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {set.list.slice(0, 24).map((s) => <ItemLine key={s.n} s={s} />)}
+        {set.list.slice(0, more.n).map((s) => <ItemLine key={s.n} s={s} />)}
       </div>
+      <MoreBar m={more} total={set.list.length} />
       <div className="mt-2 text-[11px] text-zinc-600">{t('Cheapest available wear of each item. Only the main rifles and pistols plus knives and gloves are included.')}</div>
     </div>
   )

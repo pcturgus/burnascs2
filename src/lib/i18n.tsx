@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  'That is all': 'Daugiau nėra',
+  'Found': 'Rasta',
+  'matching combos': 'derančių combo',
   'Use my budget': 'Išnaudoti biudžetą',
   'Cheapest': 'Pigiausi',
   'Other combos': 'Kiti variantai',
