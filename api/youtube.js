@@ -28,7 +28,7 @@ async function liveCheck(req, res) {
     // the page's own video has liveBroadcastDetails.isLiveNow = true only while it is on air (false for scheduled/ended)
     const live = !!id && /"liveBroadcastDetails":\{"isLiveNow":true/.test(html);
     const out = { live };
-    if (q.debug) out.debug = { status: r.status, url: r.url.replace(/[?#].*$/, ''), len: html.length, canonical: !!id, lbd: /"liveBroadcastDetails"/.test(html), isLiveNow: (html.match(/"isLiveNow":\s*\w+/) || [])[0] || null, consent: /consent\.youtube|before you continue/i.test(html) };
+    if (q.debug) out.debug = { status: r.status, url: r.url.replace(/[?#].*$/, ''), len: html.length, canonical: !!id, lbd: /"liveBroadcastDetails"/.test(html), isLiveNow: (html.match(/"isLiveNow":\s*\w+/) || [])[0] || null, consent: /consent\.youtube|before you continue/i.test(html), title: (html.match(/<title>([^<]{0,80})/) || [])[1], liveNowBadge: (html.match(/BADGE_STYLE_TYPE_LIVE_NOW/g) || []).length, styleLive: (html.match(/"style":"LIVE"/g) || []).length, watchIds: [...new Set((html.match(/watch\?v=[\w-]{11}/g) || []))].slice(0, 3), ogUrl: (html.match(/<meta property="og:url" content="([^"]+)"/) || [])[1], isLiveTrue: /"isLive":true/.test(html) };
     if (live) {
       out.id = id;
       out.title = decode((html.match(/<meta name="title" content="([^"]*)"/) || [])[1]);
