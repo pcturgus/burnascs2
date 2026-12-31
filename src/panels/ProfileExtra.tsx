@@ -60,7 +60,6 @@ export function ProfileExtra({ lt }: { lt: Leetify }) {
       {/* career strip */}
       <div className="glass flex flex-wrap items-center gap-x-6 gap-y-3 rounded-md px-5 py-3.5 lg:col-span-12">
         {sinceTxt && <div><div className="eyebrow">{t('Playing since')}</div><div className="font-display text-lg font-bold text-white">{sinceTxt}</div></div>}
-        <div><div className="eyebrow">{t('Matches tracked')}</div><div className="font-display text-lg font-bold text-white">{fmt(lt.total_matches || 0)}</div></div>
         {isn(r.wingman) && r.wingman > 0 && <div className="flex items-center gap-2.5"><RankBadge rank={r.wingman} wingman className="h-10 w-24" /><div><div className="eyebrow">Wingman</div><div className="font-display text-lg font-bold" style={{ color: skillCol(r.wingman) }}>{SKILL_FULL[r.wingman] || r.wingman}</div></div></div>}
         {isn(r.renown) && r.renown > 0 && <div><div className="eyebrow">Renown</div><div className="font-display text-lg font-bold text-white">{fmt(r.renown)}</div></div>}
         <div className="ml-auto inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-bold" style={{ color: lt.bans ? '#f87171' : '#34d399', background: lt.bans ? 'rgba(248,113,113,.1)' : 'rgba(52,211,153,.1)' }}>

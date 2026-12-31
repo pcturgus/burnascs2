@@ -202,7 +202,7 @@ const LT: Record<string, string> = {
   'CS2 Settings': 'CS2 nustatymai',
   Settings: 'Nustatymai',
   Equipment: 'Įranga',
-  Gear: 'Periferija',
+  Gear: 'Įranga',
   'PC Specs': 'Kompiuteris',
   DONATE: 'PAREMTI',
   Donate: 'Paremti',

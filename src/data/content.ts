@@ -3,9 +3,10 @@ export const LINKS = {
   youtube: 'https://www.youtube.com/@BurnasCS2',
   donate: 'https://streamlabs.com/burnascs/tip',
   leetify: 'https://leetify.com/@burnas',
-  steam: 'https://steamcommunity.com',
-  x: 'https://x.com',
-  discord: 'https://discord.com',
+  steam: 'https://steamcommunity.com/profiles/76561197970987115',
+  // įrašyk tikras nuorodas – tuščios nerodomos
+  x: '',
+  discord: '',
   streameriai: 'https://streameriai.lt',
 }
 

@@ -3,7 +3,7 @@ import { Heart, Swords, TrendingUp } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fdate, isn, lvlColor, lvlFromElo, mean, mapName } from '@/lib/format'
 import type { Leetify, TwitchState } from '@/lib/types'
-import { LINKS, MEDALS, RIVE_SRC } from '@/data/content'
+import { LINKS, RIVE_SRC } from '@/data/content'
 import { prepRows } from '@/lib/matches'
 import { FACEIT_PEAK } from '@/lib/data'
 import { SplitText } from '@/components/fx/SplitText'
@@ -16,7 +16,6 @@ import { BrandIcon } from '@/components/fx/BrandIcon'
 import { LiveLottie } from '@/components/fx/LiveLottie'
 import { ShinyText } from '@/components/fx/ShinyText'
 import { SpotlightCard } from '@/components/fx/SpotlightCard'
-import { Marquee } from '@/components/fx/Marquee'
 import { Reveal } from '@/components/fx/Reveal'
 import { LightRays } from '@/components/magicui/light-rays'
 import { ShineBorder } from '@/components/magicui/shine-border'
@@ -25,9 +24,8 @@ import { PremierBadge } from '@/components/cs/PremierBadge'
 import { Killfeed } from '@/components/cs/Killfeed'
 import { Card } from '@/components/ui/card'
 import { Tooltip } from '@/components/ui/tooltip'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { AimTrends, PremierChart } from './MatchesPanel'
+import { PremierChart } from './MatchesPanel'
 import { FormDots, MatchList } from './MatchList'
 import type { TabId } from '@/App'
 
@@ -123,13 +121,8 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
 
         {/* medals + socials */}
         <div className="mt-auto space-y-3">
-          <div className="[mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-            <Marquee duration="40s" repeat={2}>
-              {MEDALS.map((m, i) => <img key={i} src={m} alt="" className="h-8 w-auto opacity-80" />)}
-            </Marquee>
-          </div>
           <div className="flex items-center justify-between gap-1.5">
-            {(['twitch', 'youtube', 'steam', 'x', 'discord'] as const).map((n) => (
+            {(['twitch', 'youtube', 'steam', 'x', 'discord'] as const).filter((n) => LINKS[n]).map((n) => (
               <a key={n} href={LINKS[n]} target="_blank" rel="noopener" aria-label={n} className="grid h-9 flex-1 place-items-center rounded-md border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-white/25 hover:text-white">
                 <BrandIcon name={n} className="size-4" />
               </a>
@@ -182,19 +175,16 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
         </div>
 
         <Card pad="sm" className="hidden rounded-lg md:flex md:flex-col lg:min-h-0 lg:flex-1">
-          <Tabs defaultValue="prem" className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             <div className="mb-2 flex items-center gap-2.5">
               <span className="grid size-8 place-items-center rounded-md bg-ember-500/15 text-ember-400 ring-1 ring-ember-500/25"><TrendingUp className="size-4" /></span>
-              <TabsList className="rounded-md">
-                <TabsTrigger value="prem" className="rounded font-display text-sm uppercase">{t('Premier rating')}</TabsTrigger>
-                <TabsTrigger value="aim" className="rounded font-display text-sm uppercase">{t('Aim trends')}</TabsTrigger>
-              </TabsList>
+              <h3 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-white">{t('Premier rating')}</h3>
+              <button onClick={() => go('matches')} className="ml-auto text-xs font-bold text-zinc-400 hover:text-white">{t('Aim trends')} →</button>
             </div>
-            <TabsContent value="prem" className="min-h-0 flex-1 data-[state=inactive]:hidden">
+            <div className="min-h-0 flex-1">
               {isLg ? <PremierChart all={all} short fill /> : <PremierChart all={all} short height={220} />}
-            </TabsContent>
-            <TabsContent value="aim" className="data-[state=inactive]:hidden"><AimTrends all={all} /></TabsContent>
-          </Tabs>
+            </div>
+          </div>
         </Card>
       </div>
 
@@ -204,7 +194,7 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
           <h3 className="whitespace-nowrap font-display text-xl font-bold uppercase tracking-wide text-white">{t('Recent matches')}</h3>
           <div className="ml-auto hidden min-[400px]:block"><FormDots all={all} n={10} /></div>
         </div>
-        {isLg ? <MatchList all={all} className="lg:flex-1" /> : <MatchList all={all} compact limit={10} onAll={() => go('matches')} />}
+        <MatchList all={all} compact limit={10} onAll={() => go('matches')} className="lg:flex-1" />
       </div>
     </Reveal>
   )

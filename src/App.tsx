@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { BarChart3, Crosshair, Gem, Heart, Home, Package, Swords, Trophy, Users } from 'lucide-react'
 import { useLeetify, useTwitch } from '@/lib/data'
@@ -29,7 +29,7 @@ export const TABS = [
   { id: 'stats', label: 'Profile', icon: BarChart3, color: '#e0a23a' },
   { id: 'matches', label: 'Matches', icon: Swords, color: '#e0a23a' },
   { id: 'settings', label: 'Settings', icon: Crosshair, color: '#00ffd4' },
-  { id: 'gear', label: 'Inventory', icon: Package, color: '#e0a23a' },
+  { id: 'gear', label: 'Gear', icon: Package, color: '#e0a23a' },
   { id: 'twitch', label: 'Watch', icon: null, color: '#9146ff' },
   { id: 'youtube', label: 'YouTube', icon: null, color: '#ff0033' },
   { id: 'pro', label: 'Pro', icon: Trophy, color: '#e0a23a' },
@@ -67,7 +67,9 @@ function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: T
           {TABS.map((x, i) => {
             const on = tab === x.id
             return (
-              <Tooltip key={x.id} content={`${t(x.label)} · ${i + 1}`} side="bottom">
+              <Fragment key={x.id}>
+              {x.id === 'pro' && <span aria-hidden className="mx-1 my-auto h-6 w-px bg-white/15 2xl:mx-2" />}
+              <Tooltip content={`${t(x.label)} · ${i + 1}`} side="bottom">
                 <button
                   onClick={() => go(x.id)}
                   className={cn('group relative flex items-center gap-2 px-2 font-display text-[14px] font-semibold uppercase tracking-wide transition-colors xl:px-2.5 xl:text-[15px] 2xl:px-4 2xl:text-[17px]', on ? 'text-white' : 'text-slate-400 hover:text-slate-100')}
@@ -81,6 +83,7 @@ function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: T
                   {on && <motion.span layoutId="tab-glow" className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(224,162,58,.14),transparent_70%)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                 </button>
               </Tooltip>
+              </Fragment>
             )
           })}
         </nav>

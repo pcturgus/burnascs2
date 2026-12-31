@@ -33,7 +33,7 @@ export function GearPanel() {
 
   return (
     <div className="flex flex-col gap-3 lg:h-full lg:min-h-[600px] lg:gap-4">
-      <PanelHeader index="05" eyebrow="Inventory" title={t('Everything I play with')} accent="#e0a23a" />
+      <PanelHeader index="05" eyebrow="Gear" title={t('Everything I play with')} accent="#e0a23a" />
       <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:gap-4">
         {/* showcase */}
         <TiltCard max={5} className="glass relative flex min-h-[380px] flex-col overflow-hidden rounded-lg p-6 lg:col-span-8 lg:min-h-0">
