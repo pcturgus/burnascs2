@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Flag, Minus, Radio, Search, Trophy, User, X } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Flag, Minus, Radio, Search, Trophy, User, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { mapImg } from '@/data/maps'
 import { cn } from '@/lib/utils'
@@ -47,67 +47,11 @@ function Skel({ n = 5 }: { n?: number }) {
   return <div className="space-y-2 p-1">{Array.from({ length: n }, (_, i) => <div key={i} className="h-14 animate-pulse rounded-md bg-white/[0.04]" />)}</div>
 }
 
-type SPlayer = { name: string; team?: string; tid?: string; img?: string | null; k: number; d: number; a: number; adr: number; kast: number; rating: number; hs: number; fk: number }
-
-function Scoreboard({ m }: { m: PMatch }) {
-  const { t } = useI18n()
-  const { d, err } = useCito<{ maps: SPlayer[][]; available: boolean }>('s=match&id=' + encodeURIComponent(m.id))
-  const [mi, setMi] = useState(-1) // -1 = all maps
-  if (err) return <div className="px-3 py-4 text-center text-xs text-zinc-500">{t('Match stats are unavailable right now.')}</div>
-  if (!d) return <div className="h-24 animate-pulse rounded-md bg-white/[0.03]" />
-  if (!d.available) return <div className="px-3 py-4 text-center text-xs text-zinc-500">{t('No player stats for this match.')}</div>
-  // all maps: sum counts, average rates
-  const rows: SPlayer[] = mi >= 0 ? d.maps[mi] || [] : Object.values(d.maps.flat().reduce((acc: Record<string, SPlayer & { n: number }>, p) => {
-    const a = acc[p.name] || (acc[p.name] = { ...p, k: 0, d: 0, a: 0, adr: 0, kast: 0, rating: 0, hs: 0, fk: 0, n: 0 })
-    a.k += p.k; a.d += p.d; a.a += p.a; a.fk += p.fk; a.adr += p.adr; a.kast += p.kast; a.rating += p.rating; a.n++
-    return acc
-  }, {})).map((p) => ({ ...p, adr: p.adr / p.n, kast: p.kast / p.n, rating: p.rating / p.n }))
-  const teams = [...new Set(rows.map((r) => r.team))]
-  return (
-    <div className="mt-1 rounded-md bg-black/30 p-2.5">
-      <div className="mb-2 flex flex-wrap gap-1">
-        {[{ i: -1, l: t('All maps') }, ...d.maps.map((_, i) => ({ i, l: m.maps[i]?.n || t('Map') + ' ' + (i + 1) }))].map((x) => (
-          <button key={x.i} onClick={() => setMi(x.i)} className={cn('rounded px-2 py-0.5 text-[11px] font-semibold transition-colors', mi === x.i ? 'bg-ember-500/20 text-white' : 'text-zinc-400 hover:text-zinc-200')}>{x.l}</button>
-        ))}
-      </div>
-      <div className="space-y-2.5">
-        {teams.map((tm) => (
-          <table key={tm} className="w-full text-[11px] tabular-nums">
-            <thead><tr className="text-zinc-500"><th className="pb-1 text-left font-semibold text-zinc-300">{tm}</th><th className="w-14 text-right font-medium">K–D</th><th className="w-10 text-right font-medium">+/−</th><th className="w-10 text-right font-medium">ADR</th><th className="w-11 text-right font-medium">KAST</th><th className="w-12 text-right font-medium">Rating</th></tr></thead>
-            <tbody>
-              {rows.filter((r) => r.team === tm).sort((a, b) => b.rating - a.rating).map((r) => (
-                <tr key={r.name} className="border-t border-white/[0.04]">
-                  <td className="py-1 font-semibold text-white">{r.name}</td>
-                  <td className="text-right text-zinc-300">{r.k}–{r.d}</td>
-                  <td className={cn('text-right font-semibold', r.k - r.d > 0 ? 'text-emerald-400' : r.k - r.d < 0 ? 'text-red-400' : 'text-zinc-500')}>{r.k - r.d > 0 ? '+' : ''}{r.k - r.d}</td>
-                  <td className="text-right text-zinc-300">{r.adr.toFixed(0)}</td>
-                  <td className="text-right text-zinc-300">{Math.round(r.kast * 100)}%</td>
-                  <td className={cn('text-right font-display text-sm font-bold', r.rating >= 1.1 ? 'text-emerald-400' : r.rating < 0.9 ? 'text-red-400' : 'text-white')}>{r.rating.toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function MatchRow({ m, lang, past }: { m: PMatch; lang: string; past: boolean }) {
-  const [open, setOpen] = useState(false)
-  const { t } = useI18n()
-  if (past) return (
-    <div>
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} title={t('Show scoreboard')} className="block w-full text-left">
-        <MatchCard m={m} lang={lang} past open={open} />
-      </button>
-      {open && <Scoreboard m={m} />}
-    </div>
-  )
-  return <MatchCard m={m} lang={lang} past={false} open={false} />
+  return <MatchCard m={m} lang={lang} past={past} />
 }
 
-function MatchCard({ m, lang, past, open }: { m: PMatch; lang: string; past: boolean; open: boolean }) {
+function MatchCard({ m, lang, past }: { m: PMatch; lang: string; past: boolean }) {
   const d = new Date(m.at)
   const live = m.status === 'live'
   const loc = lang === 'lt' ? 'lt-LT' : 'en-GB'
@@ -154,7 +98,6 @@ function MatchCard({ m, lang, past, open }: { m: PMatch; lang: string; past: boo
             ))}
           </span>
         )}
-        {past && <ChevronDown className={cn('size-3.5 shrink-0 text-zinc-500 transition-transform', !m.maps.length && 'ml-auto', open && 'rotate-180')} />}
       </div>
     </div>
   )
@@ -231,7 +174,6 @@ function Matches({ q }: { q: string }) {
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-2">
               {tab === 'ev' && ev ? <BracketView ev={ev} q={q} /> : list.length ? list.map((m) => <MatchRow key={m.id} m={m} lang={lang} past={tab === 'rec'} />) : <Empty text={q ? t('Nothing matches your search.') : t('No matches to show.')} />}
-              {tab === 'rec' && list.length > 0 && <div className="pt-1 text-center text-[11px] text-zinc-600">{t('Click a result to see the scoreboard.')}</div>}
             </motion.div>
           </AnimatePresence>
         </div>

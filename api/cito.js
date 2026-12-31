@@ -3,7 +3,6 @@
 //   s=matches  -> upcoming + recent (2 calls)  every 6 h  ≈ 240 / month
 //   s=rankings -> VRS top 20         (1 call)  every 24 h ≈  30 / month
 //   s=players  -> leaderboard + VRS   (2 calls) every 24 h ≈  60 / month (also feeds the VRS card)
-//   s=match    -> one finished match's scoreboard, on click, cached a year
 //   s=transfers-> latest transfers    (2 calls) every 7 d  ≈   9 / month
 //   s=bracket  -> one event's bracket (1 call)  every 24 h ≈  30 / month
 // Skin prices come from Skinport instead (api/skins.js), so they cost no Cito quota.
@@ -92,24 +91,6 @@ module.exports = async (req, res) => {
         date: vrs[0] && vrs[0].rankingDate,
       };
       maxAge = 24 * 3600;
-    } else if (s === 'match') {
-      // scoreboard of one finished match; finished matches never change, so it's cached for a year
-      const id = String((req.query && req.query.id) || '');
-      if (!/^cs2-match-[A-Za-z0-9-]{1,60}$/.test(id)) throw Object.assign(new Error('Bad match id'), { status: 400 });
-      const d = await cito('matches/' + id + '/player-stats', key);
-      const rows = Array.isArray(d) ? d : [];
-      const maps = {};
-      for (const x of rows) {
-        const mk = x.mapId || 'map';
-        (maps[mk] = maps[mk] || []).push({
-          name: x.playerName, team: x.teamName, tid: x.teamId,
-          img: x.player && !x.player.imageIsPlaceholder ? x.player.imageUrl : null,
-          k: x.kills, d: x.deaths, a: x.assists, adr: x.adr, kast: x.kast, rating: x.rating, hs: x.headshotPercent, fk: x.firstKills,
-        });
-      }
-      const keys = Object.keys(maps).sort((a, b) => (+(a.match(/map-(\d+)/) || [0, 0])[1]) - (+(b.match(/map-(\d+)/) || [0, 0])[1]));
-      body = { maps: keys.map((k) => maps[k]), available: rows.length > 0 };
-      maxAge = rows.length ? 365 * 24 * 3600 : 24 * 3600;
     } else if (s === 'transfers') {
       // weekly: latest moves, keeping the ones that touch a VRS top-30 team when there are enough
       const [d, vrs] = await Promise.all([cito('transfers/recent?limit=50', key), cito('rankings/vrs?limit=30', key)]);

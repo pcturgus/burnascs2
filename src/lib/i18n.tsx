@@ -3,14 +3,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
-  'Match stats are unavailable right now.': 'Mačo statistika šiuo metu nepasiekiama.',
-  'No player stats for this match.': 'Šiam mačui žaidėjų statistikos nėra.',
-  'Show scoreboard': 'Rodyti rezultatų lentelę',
   'The bracket is unavailable right now.': 'Turnyro lentelė šiuo metu nepasiekiama.',
   'This tournament has no bracket yet. It appears once the playoffs are set.': 'Šis turnyras dar neturi atkrintamųjų lentelės – ji atsiras, kai paaiškės poros.',
   'Tournament': 'Turnyras',
   'Nothing matches your search.': 'Pagal paiešką nieko nerasta.',
-  'Click a result to see the scoreboard.': 'Paspausk rezultatą – pamatysi žaidėjų statistiką.',
   'Transfers are unavailable right now.': 'Perėjimai šiuo metu nepasiekiami.',
   'No transfers yet.': 'Perėjimų dar nėra.',
   'No team': 'Be komandos',
