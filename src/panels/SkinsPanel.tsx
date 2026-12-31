@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Reveal } from '@/components/fx/Reveal'
 import { PanelHeader } from './PanelHeader'
-import { combos, loadout, setItems, wearDeals, prepare, SETS, THEMES, WEAR_NAME, type Fp, type MItem, type Skin, type Theme } from '@/lib/skinlab'
+import { combos, loadout, setItems, prepare, SETS, THEMES, WEAR_NAME, type ComboMode, type Fp, type MItem, type Skin, type Theme } from '@/lib/skinlab'
 
 function Empty({ text }: { text: string }) {
   return <div className="grid min-h-[140px] place-items-center px-4 text-center text-sm text-zinc-500">{text}</div>
@@ -162,18 +162,37 @@ function NoColours() {
 }
 
 /* ---------- 1. knife + gloves combos ---------- */
+function Seg<T extends string>({ value, set, options }: { value: T; set: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div className="inline-flex rounded-md border border-white/10 p-0.5">
+      {options.map(([v, l]) => (
+        <button key={v} onClick={() => set(v)} className={cn('rounded px-2.5 py-1 text-xs font-semibold transition-colors', value === v ? 'bg-ember-500/20 text-white' : 'text-zinc-400 hover:text-zinc-200')}>{l}</button>
+      ))}
+    </div>
+  )
+}
+function RollBtn({ onClick, label }: { onClick: () => void; label: string }) {
+  return <button onClick={onClick} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-ember-500/60 hover:text-white"><Dices className="size-3.5" />{label}</button>
+}
+
 function Combos({ skins, colours }: { skins: Skin[]; colours: boolean }) {
   const { t } = useI18n()
   const [theme, setTheme] = useState<Theme>('all')
   const [budget, setBudget] = useState(400)
-  const list = useMemo(() => (colours ? combos(skins, theme, budget) : []), [skins, theme, budget, colours])
+  const [mode, setMode] = useState<ComboMode>('closest')
+  const [seed, setSeed] = useState(0)
+  const list = useMemo(() => (colours ? combos(skins, theme, budget, mode, seed) : []), [skins, theme, budget, mode, seed, colours])
   return (
     <div>
-      <Controls theme={theme} setTheme={setTheme} budget={budget} setBudget={setBudget} />
+      <Controls theme={theme} setTheme={(x) => { setTheme(x); setSeed(0) }} budget={budget} setBudget={(b) => { setBudget(b); setSeed(0) }}
+        extra={<div className="flex flex-wrap items-center gap-2">
+          <Seg value={mode} set={(m) => { setMode(m); setSeed(0) }} options={[['closest', t('Use my budget')], ['cheap', t('Cheapest')], ['match', t('Best match')]]} />
+          <RollBtn onClick={() => setSeed((x) => x + 1)} label={t('Other combos')} />
+        </div>} />
       {!colours ? <NoColours /> : list.length === 0 ? <Empty text={t('No matching combo for this budget. Try a bigger budget or another colour.')} /> : (
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {list.map((c, i) => (
-            <motion.div key={c.g.n + c.k.n} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+            <motion.div key={c.g.n + c.g.wear + c.k.n + c.k.wear} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
               className="relative overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-black/30 p-3">
               <div className="absolute -right-6 -top-6 size-28 rounded-full blur-3xl" style={{ background: c.k.fp?.x || '#888', opacity: 0.25 }} />
               <div className="relative flex items-center gap-2">
@@ -198,27 +217,50 @@ function Combos({ skins, colours }: { skins: Skin[]; colours: boolean }) {
 }
 
 /* ---------- 2. full loadout by budget ---------- */
+function Toggle({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) {
+  return (
+    <button onClick={() => set(!on)} className={cn('inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors', on ? 'border-ember-500/60 bg-ember-500/10 text-white' : 'border-white/10 text-zinc-500 line-through')}>
+      <span className={cn('size-2 rounded-full', on ? 'bg-ember-400' : 'bg-zinc-600')} />{label}
+    </button>
+  )
+}
+
 function Loadouts({ skins, colours }: { skins: Skin[]; colours: boolean }) {
   const { t } = useI18n()
   const [theme, setTheme] = useState<Theme>('blue')
   const [budget, setBudget] = useState(600)
   const [seed, setSeed] = useState(1)
-  const lo = useMemo(() => (colours ? loadout(skins, theme, budget, seed) : null), [skins, theme, budget, seed, colours])
+  const [knife, setKnife] = useState(true)
+  const [gloves, setGloves] = useState(true)
+  const [rolls, setRolls] = useState<number[]>([])
+  const reset = () => setRolls([])
+  const lo = useMemo(() => (colours ? loadout(skins, theme, budget, { knife, gloves, seed, rolls }) : null), [skins, theme, budget, seed, colours, knife, gloves, rolls])
   return (
     <div>
-      <Controls theme={theme} setTheme={setTheme} budget={budget} setBudget={setBudget}
-        extra={<button onClick={() => setSeed((s) => s + 1)} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-ember-500/60 hover:text-white"><Dices className="size-3.5" />{t('Another option')}</button>} />
+      <Controls theme={theme} setTheme={(x) => { setTheme(x); reset() }} budget={budget} setBudget={(b) => { setBudget(b); reset() }}
+        extra={<div className="flex flex-wrap items-center gap-2">
+          <Toggle on={knife} set={(v) => { setKnife(v); reset() }} label={t('Knife')} />
+          <Toggle on={gloves} set={(v) => { setGloves(v); reset() }} label={t('Gloves')} />
+          <RollBtn onClick={() => { setSeed((s) => s + 1); reset() }} label={t('Another option')} />
+        </div>} />
       {!colours ? <NoColours /> : !lo ? null : (
         <>
           {lo.note && <div className="mb-3 rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-300">{t(lo.note === 'no-knife' ? 'Budget is too small for a knife, so the loadout has no knife.' : 'Budget is too small for a knife and gloves, so they are left out.')}</div>}
-          <AnimatePresence mode="wait">
-            <motion.div key={theme + budget + seed} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {lo.slots.map((x) => x.s ? <ItemLine key={x.id} s={x.s} slot={x.label} /> : (
-                <div key={x.id} className="flex items-center gap-3 rounded-md border border-dashed border-white/10 p-2 text-xs text-zinc-600"><div className="grid h-12 w-16 place-items-center">—</div>{t(x.label)}: {t('nothing in this colour')}</div>
-              ))}
-            </motion.div>
-          </AnimatePresence>
-          <div className="mt-3 flex items-baseline justify-end gap-3">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {lo.slots.map((x, i) => x.s ? (
+              <div key={x.id} className="group relative">
+                <ItemLine s={x.s} slot={x.label} />
+                <button onClick={() => setRolls((r) => { const n = r.slice(); n[i] = (n[i] || 0) + 1; return n })} title={t('Re-roll this slot')}
+                  className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded bg-black/60 text-zinc-400 opacity-0 transition-opacity hover:text-white group-hover:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100">
+                  <Dices className="size-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div key={x.id} className="flex items-center gap-3 rounded-md border border-dashed border-white/10 p-2 text-xs text-zinc-600"><div className="grid h-12 w-16 place-items-center">—</div>{t(x.label)}: {(x.id === 'knife' && !knife) || (x.id === 'gloves' && !gloves) ? t('turned off') : t('nothing in this colour')}</div>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-baseline justify-end gap-3">
+            <span className="mr-auto text-[11px] text-zinc-500">{t('Hover a slot and press the dice to change just that item.')}</span>
             <span className="text-[11px] uppercase tracking-wider text-zinc-500">{t('Total')}</span>
             <span className="font-display text-2xl font-bold tabular-nums text-ember-300">{eur0(lo.total)}</span>
             <span className="text-[11px] text-zinc-600">/ {eur0(budget)}</span>
@@ -254,42 +296,11 @@ function Sets({ skins }: { skins: Skin[] }) {
   )
 }
 
-/* ---------- 4. best wear for the money ---------- */
-function WearValue({ skins }: { skins: Skin[] }) {
-  const { t } = useI18n()
-  const list = useMemo(() => wearDeals(skins), [skins])
-  return (
-    <div>
-      <div className="mb-3 text-xs text-zinc-400">{t('Skins where the better wear is worth almost the same as the worse one (Skinport fair price). Buy the better one.')}</div>
-      {list.length === 0 ? <Empty text={t('No wear deals right now.')} /> : (
-        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((d) => (
-            <a key={d.s.n + d.to} href={d.s.u[d.to] || undefined} target="_blank" rel="noopener" className="group flex items-center gap-3 rounded-md border border-white/[0.06] bg-black/25 p-3 transition-colors hover:border-white/20">
-              <SkinImg s={d.s} className="h-14 w-20 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[10px] uppercase tracking-wider text-zinc-500">{d.s.w}</div>
-                <div className="truncate text-[13px] font-semibold text-white">{d.s.p}</div>
-                <div className="mt-1 flex items-center gap-1.5 text-[11px] tabular-nums">
-                  <span className="text-zinc-500">{d.from} {eur0(d.a)}</span><span className="text-zinc-600">→</span><span className="font-semibold text-white">{d.to} {eur0(d.b)}</span>
-                </div>
-              </div>
-              <span className={cn('shrink-0 rounded px-2 py-1 font-display text-sm font-bold tabular-nums', d.prem <= 0.005 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/10 text-amber-300')}>
-                {d.prem <= 0.005 ? t('same price') : '+' + Math.round(d.prem * 100) + '%'}
-              </span>
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
 const TABS = [
   { id: 'market', label: 'Price moves', icon: TrendingDown },
   { id: 'combo', label: 'Knife + gloves', icon: Palette },
   { id: 'loadout', label: 'Loadout builder', icon: Wand2 },
   { id: 'sets', label: 'Sets', icon: Layers },
-  { id: 'wear', label: 'Best wear', icon: Sparkles },
 ] as const
 
 export function SkinsPanel() {
@@ -313,8 +324,7 @@ export function SkinsPanel() {
             <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-36 animate-pulse rounded-md bg-white/[0.04]" />)}</div>
           ) : tab === 'combo' ? <Combos skins={m.d.skins} colours={m.d.colours} />
             : tab === 'loadout' ? <Loadouts skins={m.d.skins} colours={m.d.colours} />
-            : tab === 'sets' ? <Sets skins={m.d.skins} />
-            : <WearValue skins={m.d.skins} />}
+            : <Sets skins={m.d.skins} />}
           <div className="mt-4 text-[11px] text-zinc-600">{t('Prices: Skinport (cheapest listing now), updated every few hours. Click an item to open it on Skinport.')}</div>
         </div>
       </Reveal>

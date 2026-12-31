@@ -64,26 +64,62 @@ export function similarity(a?: Fp, b?: Fp): number {
 }
 
 export type Combo = { k: Skin; g: Skin; total: number; score: number }
-export function combos(skins: Skin[], theme: Theme, budget: number, limit = 12): Combo[] {
+export type ComboMode = 'closest' | 'cheap' | 'match'
+
+/** every wear of a skin as its own buyable option (cheapest first) */
+export const expand = (s: Skin): Skin[] =>
+  WEAR_ORDER.filter((w) => s.pr[w] != null).map((w) => ({ ...s, price: s.pr[w]!, wear: w, url: s.u[w] || null })).sort((a, b) => a.price - b.price)
+
+function seeded(seed: number) {
+  let x = (seed * 2654435761) % 4294967296 || 1
+  return () => ((x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296)
+}
+
+/**
+ * Knife + gloves that match in colour and fit the budget.
+ * closest: spends as much of the budget as possible (better wears / pricier finishes)
+ * cheap:   cheapest matching pairs
+ * match:   best colour match first
+ * seed > 0 shuffles among the good results ("Another set").
+ */
+export function combos(skins: Skin[], theme: Theme, budget: number, mode: ComboMode = 'closest', seed = 0, limit = 12): Combo[] {
   const ks = skins.filter((s) => s.c === 'k' && s.fp && s.price < budget && inTheme(s, theme))
   const gs = skins.filter((s) => s.c === 'g' && s.fp && s.price < budget && inTheme(s, theme))
   const all: Combo[] = []
-  for (const g of gs) for (const k of ks) {
-    const total = g.price + k.price
-    if (total > budget) continue
-    const score = similarity(g.fp, k.fp)
-    if (score >= 0.72) all.push({ k, g, total, score })
+  for (const g of gs) {
+    const gw = expand(g)
+    for (const k of ks) {
+      if (g.price + k.price > budget) continue
+      const score = similarity(g.fp, k.fp)
+      if (score < 0.72) continue
+      const kw = expand(k)
+      if (mode === 'closest') {
+        // best wear pair that still fits: spend the budget
+        let best: Combo | null = null
+        for (const a of gw) for (const b of kw) {
+          const t = a.price + b.price
+          if (t <= budget && (!best || t > best.total)) best = { k: b, g: a, total: t, score }
+        }
+        if (best) all.push(best)
+      } else {
+        all.push({ k: kw[0], g: gw[0], total: gw[0].price + kw[0].price, score })
+      }
+    }
   }
-  // cheapest first among good matches, but keep variety (max 2 per glove / per knife finish)
-  all.sort((a, b) => a.total - b.total)
-  const perG = new Map<string, number>(), perK = new Map<string, number>(), out: Combo[] = []
-  for (const c of all) {
-    const gi = perG.get(c.g.n) || 0, ki = perK.get(c.k.p) || 0
-    if (gi >= 2 || ki >= 2) continue
-    perG.set(c.g.n, gi + 1); perK.set(c.k.p, ki + 1); out.push(c)
+  const rank = (c: Combo) =>
+    mode === 'cheap' ? -c.total : mode === 'match' ? c.score : (c.total / budget) * 0.65 + c.score * 0.35
+  all.sort((a, b) => rank(b) - rank(a))
+  let pool = all.slice(0, seed ? 60 : all.length)
+  if (seed) { const r = seeded(seed); pool = pool.map((c) => [r(), c] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]) }
+  // variety: one per glove skin, max two per knife finish
+  const perG = new Set<string>(), perK = new Map<string, number>(), out: Combo[] = []
+  for (const c of pool) {
+    const ki = perK.get(c.k.p) || 0
+    if (perG.has(c.g.n) || ki >= 2) continue
+    perG.add(c.g.n); perK.set(c.k.p, ki + 1); out.push(c)
     if (out.length >= limit) break
   }
-  return out
+  return out.sort((a, b) => rank(b) - rank(a))
 }
 
 export const SLOTS = [
@@ -96,35 +132,57 @@ export const SLOTS = [
   { id: 'glock', label: 'Glock-18', pick: (s: Skin) => s.w === 'Glock-18', share: 0.02 },
   { id: 'deagle', label: 'Desert Eagle', pick: (s: Skin) => s.w === 'Desert Eagle', share: 0.02 },
 ] as const
-export type Loadout = { slots: { id: string; label: string; s: Skin | null }[]; total: number; note: string | null }
+export type Loadout = { slots: { id: string; label: string; s: Skin | null; fit: number }[]; total: number; note: string | null }
 
-/** themed loadout that fits the budget; `seed` shuffles between equally good options */
-export function loadout(skins: Skin[], theme: Theme, budget: number, seed: number): Loadout {
-  let rnd = seed * 9301 + 49297
-  const rand = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280)
-  // every wear is its own candidate, so a bigger budget buys a better wear of the same skin
-  const expand = (s: Skin): Skin[] => WEAR_ORDER.filter((w) => s.pr[w] != null).map((w) => ({ ...s, price: s.pr[w]!, wear: w, url: s.u[w] || null }))
-  const cand = SLOTS.map((sl) => skins.filter((s) => sl.pick(s) && inTheme(s, theme)).flatMap(expand).sort((a, b) => a.price - b.price))
-  const chosen: (Skin | null)[] = cand.map((c) => c[0] || null)
+/**
+ * Themed loadout inside the budget. Budget is split by slot share (knife & gloves get most,
+ * like SteamAnalyst's "Balanced"); money a slot can't use flows on to the next slots, and a
+ * last pass upgrades knife, gloves and rifles with what's left. Gloves are picked to match the knife.
+ * Within a slot we prefer skins that are strongly in the theme, among the priciest that fit.
+ * `rolls[i]` re-rolls slot i.
+ */
+export function loadout(skins: Skin[], theme: Theme, budget: number, opts: { knife: boolean; gloves: boolean; seed: number; rolls: number[] }): Loadout {
+  const cand = SLOTS.map((sl) => skins.filter((s) => sl.pick(s) && s.fp && inTheme(s, theme)).flatMap(expand).sort((a, b) => a.price - b.price))
+  const use = SLOTS.map((sl) => (sl.id === 'knife' ? opts.knife : sl.id === 'gloves' ? opts.gloves : true))
+  const chosen: (Skin | null)[] = SLOTS.map(() => null)
   let note: string | null = null
   const sum = () => chosen.reduce((a, s) => a + (s ? s.price : 0), 0)
-  // too tight: drop knife, then gloves
-  if (sum() > budget && chosen[0]) { chosen[0] = null; note = 'no-knife' }
-  if (sum() > budget && chosen[1]) { chosen[1] = null; note = 'no-knife-gloves' }
-  // upgrade each slot towards its share of the budget (knife & gloves first), random among the 3 best fits
-  for (let pass = 0; pass < 2; pass++) {
-    SLOTS.forEach((sl, i) => {
-      if (!chosen[i] && (i === 0 || i === 1) && note) return
-      const cur = chosen[i]
-      const free = budget - sum() + (cur ? cur.price : 0)
-      const target = pass === 0 ? Math.min(free, budget * sl.share) : free
-      const fits = cand[i].filter((s) => s.price <= target)
-      if (!fits.length) return
-      const top = fits.slice(-3)
-      chosen[i] = top[Math.floor(rand() * top.length)]
-    })
+  const minOf = (i: number) => (use[i] && cand[i][0] ? cand[i][0].price : 0)
+  // can't afford a knife/gloves at all? drop them first
+  const floor = () => SLOTS.reduce((a, _, i) => a + minOf(i), 0)
+  if (floor() > budget && use[0]) { use[0] = false; note = 'no-knife' }
+  if (floor() > budget && use[1]) { use[1] = false; note = 'no-knife-gloves' }
+
+  const pick = (i: number, cap: number, band = 0.55) => {
+    let fits = cand[i].filter((s) => s.price <= cap)
+    if (i === 1 && chosen[0]) { // gloves must go with the knife
+      const m = fits.filter((s) => similarity(s.fp, chosen[0]!.fp) >= 0.7)
+      if (m.length) fits = m
+    }
+    if (!fits.length) return null
+    const top = fits[fits.length - 1].price
+    const inBand = fits.filter((s) => s.price >= top * band) // the priciest that fit…
+    const ranked = inBand.map((s) => ({ s, v: themeWeight(s, theme) * (0.7 + 0.3 * (s.price / top)) })).sort((a, b) => b.v - a.v)
+    const r = seeded(opts.seed * 31 + i * 7 + (opts.rolls[i] || 0) * 101)
+    const opt = ranked.slice(0, 4) // …then the most on-theme, with a little variety
+    return opt[Math.floor(r() * opt.length)].s
   }
-  return { slots: SLOTS.map((sl, i) => ({ id: sl.id, label: sl.label, s: chosen[i] })), total: sum(), note }
+  // reserve the cheapest option of every later slot so earlier slots can't starve them
+  const reserve = (from: number) => SLOTS.reduce((a, _, j) => a + (j > from && use[j] && !chosen[j] ? minOf(j) : 0), 0)
+  SLOTS.forEach((sl, i) => {
+    if (!use[i]) return
+    const free = budget - sum() - reserve(i)
+    chosen[i] = pick(i, Math.max(minOf(i), Math.min(free, budget * sl.share)))
+  })
+  // leftover: upgrade knife, gloves, AK, AWP, M4 in that order
+  for (const i of [0, 1, 2, 3, 4]) {
+    if (!use[i] || !chosen[i]) continue
+    const cap = budget - sum() + chosen[i]!.price
+    const up = pick(i, cap, 0.85) // spend the rest: only clearly pricier options
+    if (up && up.price > chosen[i]!.price) chosen[i] = up
+  }
+  if (sum() > budget) for (let i = SLOTS.length - 1; i >= 0 && sum() > budget; i--) if (chosen[i]) chosen[i] = cand[i][0] || null
+  return { slots: SLOTS.map((sl, i) => ({ id: sl.id, label: sl.label, s: chosen[i], fit: chosen[i] ? themeWeight(chosen[i]!, theme) : 0 })), total: sum(), note }
 }
 
 export const SETS = ['Asiimov', 'Fade', 'Doppler', 'Neo-Noir', 'Printstream', 'Hyper Beast', 'Redline', 'Case Hardened', 'Crimson Web', 'Slaughter', 'Tiger Tooth', 'Vulcan', 'Bloodsport', 'Cyrex', 'Kill Confirmed', 'Wildfire', 'Fever Dream', 'Nightmare', 'Desolate Space', 'Neon Rider']
@@ -133,20 +191,4 @@ export function setItems(skins: Skin[], pattern: string) {
   const list = skins.filter((s) => s.p === pattern).sort((a, b) => (a.c === b.c ? a.price - b.price : a.c === 'w' ? -1 : b.c === 'w' ? 1 : a.c === 'g' ? 1 : -1))
   const guns = list.filter((s) => s.c === 'w')
   return { list, guns, gunsTotal: guns.reduce((a, s) => a + s.price, 0), total: list.reduce((a, s) => a + s.price, 0) }
-}
-
-export type WearDeal = { s: Skin; from: Wear; to: Wear; a: number; b: number; prem: number }
-/** cheapest step up to a better wear, judged on Skinport's suggested (fair) prices so one odd listing can't fake a deal */
-export function wearDeals(skins: Skin[], limit = 18): WearDeal[] {
-  const out: WearDeal[] = []
-  for (const s of skins) {
-    if (s.c !== 'w' || !s.sp) continue
-    for (const [from, to] of [['FT', 'MW'], ['MW', 'FN'], ['WW', 'FT']] as [Wear, Wear][]) {
-      const a = s.sp[from], b = s.sp[to]
-      if (a == null || b == null || a < 3 || s.pr[to] == null) continue
-      const prem = (b - a) / a
-      if (prem >= -0.05 && prem < 0.2) out.push({ s, from, to, a, b, prem })
-    }
-  }
-  return out.sort((x, y) => x.prem - y.prem).slice(0, limit)
 }
