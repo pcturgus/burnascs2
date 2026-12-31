@@ -30,16 +30,33 @@ async function liveCheck(req, res) {
     const vdLive = !!vd && (vd[2].match(/"isLive":(true|false)/) || [])[1] === 'true'
     const canon = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
     const id = vd ? vd[1] : canon
-    const live = vd ? vdLive : !!canon && /"liveBroadcastDetails":\{"isLiveNow":true/.test(html);
-    const out = { live };
-    if (q.debug === 'embed') {
-      const cid = path.startsWith('channel/') ? path.slice(8) : (html.match(/"externalId":"(UC[\w-]{22})"/) || html.match(/"channelId":"(UC[\w-]{22})"/) || [])[1];
-      const er = await fetch('https://www.youtube.com/embed/live_stream?channel=' + cid, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' } });
-      const eh = await er.text();
-      out.embed = { cid, status: er.status, len: eh.length, vids: [...new Set(eh.match(/"videoId":"[\w-]{11}"/g) || [])].slice(0, 3), isLive: (eh.match(/"isLive(Now|Content)?":\s*\w+/g) || []).slice(0, 4), offline: /LIVE_STREAM_OFFLINE|liveStreamOffline/.test(eh), title: (eh.match(/<title>([^<]{0,80})/) || [])[1], status2: (eh.match(/"playabilityStatus":\{"status":"(\w+)"/) || [])[1] };
+    let live = vd ? vdLive : !!canon && /"liveBroadcastDetails":\{"isLiveNow":true/.test(html);
+    let gridId = null, gridTitle = null, gridViewers = null;
+    // Lightest page variant (what servers usually get): the channel's live tab, where a stream that is on air
+    // carries a thumbnail overlay with style "LIVE" (ended streams show a duration, scheduled ones "UPCOMING").
+    if (!vd && !canon) {
+      const at = html.indexOf('"style":"LIVE"');
+      if (at > -1) {
+        const before = html.slice(Math.max(0, at - 6000), at);
+        const ids = before.match(/"videoId":"([\w-]{11})"/g);
+        if (ids) {
+          gridId = ids[ids.length - 1].slice(11, 22);
+          const from = before.lastIndexOf('"videoId":"' + gridId + '"');
+          const block = html.slice(Math.max(0, at - 6000) + from, at + 200);
+          const tt = block.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || block.match(/"title":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
+          gridTitle = tt ? tt[1] : null;
+          const vw = block.match(/"viewCountText":\{"runs":\[\{"text":"([\d,.\s]+)"/);
+          gridViewers = vw ? Number(vw[1].replace(/[^\d]/g, '')) || null : null;
+          live = true;
+        }
+      }
     }
-    if (q.debug) out.debug = { status: r.status, url: r.url.replace(/[?#].*$/, ''), len: html.length, canonical: !!id, lbd: /"liveBroadcastDetails"/.test(html), isLiveNow: (html.match(/"isLiveNow":\s*\w+/) || [])[0] || null, consent: /consent\.youtube|before you continue/i.test(html), title: (html.match(/<title>([^<]{0,80})/) || [])[1], liveNowBadge: (html.match(/BADGE_STYLE_TYPE_LIVE_NOW/g) || []).length, styleLive: (html.match(/"style":"LIVE"/g) || []).length, watchIds: [...new Set((html.match(/watch\?v=[\w-]{11}/g) || []))].slice(0, 3), ogUrl: (html.match(/<meta property="og:url" content="([^"]+)"/) || [])[1], isLiveTrue: /"isLive":true/.test(html) };
-    if (live) {
+    const out = { live };
+    if (live && gridId) {
+      out.id = gridId;
+      if (gridTitle) out.title = decode(gridTitle.replace(/\\u0026/g, '&').replace(/\\"/g, '"'));
+      if (gridViewers) out.viewers = gridViewers;
+    } else if (live) {
       out.id = id;
       out.title = decode((vd && (vd[2].match(/"title":"((?:[^"\\]|\\.)*)"/) || [])[1]) || (html.match(/<meta name="title" content="([^"]*)"/) || [])[1]).replace(/\\u0026/g, '&').replace(/\\"/g, '"');
       const v = (html.match(/"concurrentViewers":"(\d+)"/) || html.match(/"originalViewCount":"(\d+)"/) || [])[1];
