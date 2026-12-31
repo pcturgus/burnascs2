@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { BarChart3, Crosshair, Gem, Heart, Home, Package, Swords, Trophy, Users } from 'lucide-react'
 import { useLeetify, useTwitch } from '@/lib/data'
@@ -15,13 +15,13 @@ import { ScrollArea } from '@/components/fx/ScrollArea'
 import { BackdropProvider } from '@/components/cs/Backdrop'
 import { PremierBadge } from '@/components/cs/PremierBadge'
 import { Overview } from '@/panels/Overview'
-import { StatsPanel } from '@/panels/StatsPanel'
-import { MatchesPanel } from '@/panels/MatchesPanel'
-import { SettingsPanel } from '@/panels/SettingsPanel'
-import { GearPanel } from '@/panels/GearPanel'
-import { WatchPanel } from '@/panels/WatchPanel'
-import { ProPanel } from '@/panels/ProPanel'
-import { SkinsPanel } from '@/panels/SkinsPanel'
+const StatsPanel = lazy(() => import('@/panels/StatsPanel').then((m) => ({ default: m.StatsPanel })))
+const MatchesPanel = lazy(() => import('@/panels/MatchesPanel').then((m) => ({ default: m.MatchesPanel })))
+const SettingsPanel = lazy(() => import('@/panels/SettingsPanel').then((m) => ({ default: m.SettingsPanel })))
+const GearPanel = lazy(() => import('@/panels/GearPanel').then((m) => ({ default: m.GearPanel })))
+const WatchPanel = lazy(() => import('@/panels/WatchPanel').then((m) => ({ default: m.WatchPanel })))
+const ProPanel = lazy(() => import('@/panels/ProPanel').then((m) => ({ default: m.ProPanel })))
+const SkinsPanel = lazy(() => import('@/panels/SkinsPanel').then((m) => ({ default: m.SkinsPanel })))
 
 export const TABS = [
   { id: 'overview', label: 'Home', icon: Home, color: '#e0a23a' },
@@ -210,7 +210,7 @@ export default function App() {
               className="h-full"
             >
               <ScrollArea className="h-full" innerClassName="mx-auto min-h-full max-w-[1800px] px-3 pb-28 pt-3 lg:h-full lg:px-6 lg:pb-5 lg:pt-5">
-                {panel}
+                <Suspense fallback={<div className="glass h-[60vh] animate-pulse rounded-lg" />}>{panel}</Suspense>
               </ScrollArea>
             </motion.div>
           </AnimatePresence>

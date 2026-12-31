@@ -7,9 +7,9 @@ export const CHANNEL = 'burnascs2'
 
 const FB = fallback as unknown as Leetify
 
-// FACEIT: įrašyta ranka (keisk čia)
+// FACEIT: imama iš Leetify automatiškai; šis skaičius naudojamas tik jei Leetify jo neduoda
 export const FACEIT_ELO = 2200
-const withFaceit = (d: Leetify): Leetify => ({ ...d, ranks: { ...d.ranks, faceit_elo: FACEIT_ELO, faceit: undefined } })
+const withFaceit = (d: Leetify): Leetify => (d.ranks?.faceit_elo ? d : { ...d, ranks: { ...d.ranks, faceit_elo: FACEIT_ELO, faceit: undefined } })
 
 export function useLeetify() {
   const [data, setData] = useState<Leetify>(withFaceit(FB))
@@ -50,4 +50,20 @@ export function useClips() {
       .catch(() => setClips([]))
   }, [])
   return clips
+}
+
+export type YtVideo = { id: string; t: string; th: string; published?: string; views?: number }
+
+/** Latest channel videos from /api/youtube; falls back to the hand-picked list until it loads (or if it fails). */
+export function useYouTube(fallback: YtVideo[]) {
+  const [list, setList] = useState<YtVideo[]>(fallback)
+  useEffect(() => {
+    let off = false
+    fetch('/api/youtube')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => { if (!off && Array.isArray(j?.videos) && j.videos.length) setList(j.videos) })
+      .catch(() => {})
+    return () => { off = true }
+  }, [])
+  return list
 }

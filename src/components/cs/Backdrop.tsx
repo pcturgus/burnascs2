@@ -1,5 +1,5 @@
 // Living CS2 map backdrop: crossfades to whichever map you hover, slow GSAP drift, R3F dust in the light.
-import { createContext, lazy, Suspense, useContext, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import gsap from 'gsap'
 import { mapImg } from '@/data/maps'
@@ -17,6 +17,19 @@ export function BackdropProvider({ baseMap, dim, children }: { baseMap: string; 
   const map = preview || baseMap
   const src = mapImg(map) || mapImg('de_mirage')!
   const drift = useRef<HTMLDivElement>(null)
+  // The 3D dust (~240 KB) is decoration: load it only on desktop, after the page is ready and idle.
+  const [fx, setFx] = useState(false)
+  useEffect(() => {
+    const ok = matchMedia('(min-width: 1024px) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      && ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) >= 4
+    if (!ok) return
+    let idle = 0
+    const t = window.setTimeout(() => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+      if (ric) idle = ric(() => setFx(true), { timeout: 3000 }); else setFx(true)
+    }, 2500)
+    return () => { clearTimeout(t); const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback; if (idle && cic) cic(idle) }
+  }, [])
 
   useLayoutEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -42,7 +55,7 @@ export function BackdropProvider({ baseMap, dim, children }: { baseMap: string; 
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,transparent_0%,rgba(8,11,16,.7)_80%)]" />
         <div className="absolute inset-0 opacity-[0.07] [background:repeating-linear-gradient(0deg,#fff_0,#fff_1px,transparent_1px,transparent_3px)]" />
         <div className="absolute inset-0">
-          <Suspense fallback={null}>{SPLINE_SCENE ? <SplineScene scene={SPLINE_SCENE} className="size-full" /> : <DustScene />}</Suspense>
+          {fx && <Suspense fallback={null}>{SPLINE_SCENE ? <SplineScene scene={SPLINE_SCENE} className="size-full" /> : <DustScene />}</Suspense>}
         </div>
         <motion.div className="absolute inset-0 bg-[#0d1117]" animate={{ opacity: dim }} transition={{ duration: 0.8 }} />
         <AnimatePresence>

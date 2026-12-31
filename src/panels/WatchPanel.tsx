@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, ArrowUpRight, ExternalLink, Eye, Play } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fday, fmt, twDur } from '@/lib/format'
-import { CHANNEL, useClips } from '@/lib/data'
+import { CHANNEL, useClips, useYouTube } from '@/lib/data'
 import type { Clip, TwitchState } from '@/lib/types'
 import { LINKS, YT } from '@/data/content'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,7 @@ type Src = { kind: 'stream' } | { kind: 'clip'; clip: Clip } | { kind: 'yt'; i: 
 export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | null; initialList?: 'clips' | 'yt' }) {
   const { t, lang } = useI18n()
   const clips = useClips()
+  const videos = useYouTube(YT)
   const [listTab, setListTab] = useState<'clips' | 'yt'>(initialList)
   const [sort, setSort] = useState('top')
   const [loaded, setLoaded] = useState(false)
@@ -38,7 +39,7 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
     else l.sort((a, b) => b.views - a.views)
     return l.slice(0, 20)
   }, [clips, sort])
-  const yt = src.kind === 'yt' ? YT[src.i] : null
+  const yt = src.kind === 'yt' ? videos[src.i] || videos[0] : null
   const isYt = src.kind === 'yt'
   const accent = isYt ? '#ff0033' : '#9146ff'
 
@@ -120,16 +121,21 @@ export function WatchPanel({ tw, initialList = 'clips' }: { tw: TwitchState | nu
             </div>
 
             {listTab === 'yt' ? (
-              <div className="flex flex-col gap-2">
-                {YT.map((x, k) => {
+              <div className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
+                <ScrollArea className="-mx-1 max-h-[60svh] px-1 lg:max-h-none lg:flex-1"><div className="space-y-2" data-noswipe>
+                {videos.map((x, k) => {
                   const on = src.kind === 'yt' && src.i === k
                   return (
                     <button key={x.id} onClick={() => { setSrc({ kind: 'yt', i: k }); setYtPlay(false) }} className={cn('relative flex items-center gap-3 rounded-md p-1.5 text-left transition-colors', on ? 'bg-[#ff0033]/12 ring-1 ring-[#ff0033]/50' : 'hover:bg-white/[0.04]')}>
-                      <img src={x.th} alt="" className="aspect-video w-32 rounded-xl object-cover" />
-                      <span className="text-sm font-bold text-white">{x.t}</span>
+                      <img src={x.th} alt="" loading="lazy" className="aspect-video w-32 shrink-0 rounded-xl object-cover" />
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-xs font-bold text-white">{x.t}</span>
+                        {x.published && <span className="mt-0.5 flex items-center gap-1 text-[10px] text-zinc-400">{x.views ? <><Eye className="size-3" />{fmt(x.views)} · </> : null}{fday(x.published, lang)}</span>}
+                      </span>
                     </button>
                   )
                 })}
+                </div></ScrollArea>
                 <a href={`${LINKS.youtube}/videos`} target="_blank" rel="noopener" className="mt-1 text-right text-xs font-bold text-red-400 hover:text-white">{t('All videos')} →</a>
               </div>
             ) : clips === null ? (
