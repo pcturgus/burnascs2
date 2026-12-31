@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BarChart3, Crosshair, Heart, Home, Package, Swords } from 'lucide-react'
+import { BarChart3, Crosshair, Heart, Home, Package, Swords, Trophy } from 'lucide-react'
 import { useLeetify, useTwitch } from '@/lib/data'
 import { useI18n, type Lang } from '@/lib/i18n'
 import type { Leetify, TwitchState } from '@/lib/types'
@@ -21,6 +21,7 @@ import { SettingsPanel } from '@/panels/SettingsPanel'
 import { GearPanel } from '@/panels/GearPanel'
 import { TwitchPanel } from '@/panels/TwitchPanel'
 import { YouTubePanel } from '@/panels/YouTubePanel'
+import { ProPanel } from '@/panels/ProPanel'
 
 export const TABS = [
   { id: 'overview', label: 'Home', icon: Home, color: '#e0a23a' },
@@ -30,6 +31,7 @@ export const TABS = [
   { id: 'gear', label: 'Inventory', icon: Package, color: '#e0a23a' },
   { id: 'twitch', label: 'Watch', icon: null, color: '#9146ff' },
   { id: 'youtube', label: 'YouTube', icon: null, color: '#ff0033' },
+  { id: 'pro', label: 'Pro', icon: Trophy, color: '#e0a23a' },
 ] as const
 export type TabId = (typeof TABS)[number]['id']
 
@@ -197,6 +199,7 @@ export default function App() {
     gear: <GearPanel />,
     twitch: <TwitchPanel tw={tw} />,
     youtube: <YouTubePanel />,
+    pro: <ProPanel />,
   }[tab]
 
   return (

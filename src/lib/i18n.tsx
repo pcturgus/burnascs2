@@ -3,6 +3,19 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  'Pro scene': 'Pro scena',
+  'Pro CS2 scene': 'Profesionalų CS2',
+  'Upcoming': 'Artimiausi',
+  'Results': 'Rezultatai',
+  'Times in your time zone': 'Laikas – tavo laiko juostoje',
+  'Pro match data is unavailable right now.': 'Pro mačų duomenys šiuo metu nepasiekiami.',
+  'No matches to show.': 'Mačų nėra.',
+  'VRS ranking': 'VRS reitingas',
+  'Ranking is unavailable right now.': 'Reitingas šiuo metu nepasiekiamas.',
+  'Skin prices': 'Skinų kainos',
+  'Skin prices are unavailable right now.': 'Skinų kainos šiuo metu nepasiekiamos.',
+  'No prices for this skin yet.': 'Šiam skinui kainų dar nėra.',
+  'Data: Cito API. Prices update about once a week.': 'Duomenys: Cito API. Kainos atnaujinamos maždaug kartą per savaitę.',
   'Player profile': 'Žaidėjo profilis',
   'Last {n} games': 'Paskutiniai {n} mačai',
   'Elite': 'Elitinis',
