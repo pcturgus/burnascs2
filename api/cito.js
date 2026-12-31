@@ -51,13 +51,21 @@ module.exports = async (req, res) => {
 
     let body, maxAge;
     if (s === 'matches') {
-      const [up, rec] = await Promise.all([cito('matches/upcoming?limit=12', key), cito('matches/recent?limit=12', key)]);
-      body = { upcoming: up.map(match), recent: rec.map(match) };
+      const [up, rec] = await Promise.all([cito('matches/upcoming?limit=50', key), cito('matches/recent?limit=50', key)]);
+      // prefer matches with a top-60 team; fill up with the rest if there are too few
+      const best = (m) => Math.min(m.t1.rank || 999, m.t2.rank || 999);
+      const pick = (list, asc) => {
+        const all = list.map(match);
+        const top = all.filter((m) => best(m) <= 60 || m.status === 'live');
+        const out = (top.length >= 6 ? top : top.concat(all.filter((m) => !top.includes(m)))).slice(0, 12);
+        return out.sort((a, b) => (asc ? 1 : -1) * (+new Date(a.at) - +new Date(b.at)));
+      };
+      body = { upcoming: pick(up, true), recent: pick(rec, false) };
       maxAge = 6 * 3600;
     } else if (s === 'rankings') {
       const d = await cito('rankings/vrs?limit=20', key);
       body = {
-        teams: d.map((r) => ({ rank: r.rank, points: r.points, change: r.change, region: r.region, ...team(r.team, r.teamName) })),
+        teams: d.map((r) => ({ ...team(r.team, r.teamName), rank: r.rank, points: r.points, change: r.change, region: r.region })),
         date: d[0] && d[0].rankingDate,
       };
       maxAge = 24 * 3600;
@@ -70,6 +78,7 @@ module.exports = async (req, res) => {
         list: SKINS,
         items: d
           .filter((x) => x.latestPrice != null)
+          .sort((a, b) => b.latestPrice - a.latestPrice)
           .map((x) => ({ name: x.marketHashName, img: x.imageUrl, price: x.latestPrice, cur: x.latestCurrency || 'USD', rarity: x.rarity, st: !!x.stattrak, sv: !!x.souvenir, ext: x.exterior })),
       };
       maxAge = 7 * 24 * 3600;
