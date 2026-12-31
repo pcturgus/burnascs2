@@ -156,84 +156,6 @@ function Rankings() {
   )
 }
 
-type Move = { name: string; skin: string; wear: string | null; st: boolean; sv: boolean; img: string | null; price: number; prev: number; ch: number; vol: number; url: string | null }
-const eur = (n: number) => new Intl.NumberFormat('lt-LT', { style: 'currency', currency: 'EUR', maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n)
-
-function MoveCard({ x, i }: { x: Move; i: number }) {
-  const [ok, setOk] = useState(false)
-  const down = x.ch < 0
-  const col = down ? '#f87171' : '#34d399'
-  const [weapon, ...rest] = x.skin.split(' | ')
-  const Wrap = (x.url ? 'a' : 'div') as 'a'
-  return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}>
-      <Wrap {...(x.url ? { href: x.url, target: '_blank', rel: 'noopener' } : {})} title={x.name}
-        className="group relative block overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-black/30 p-3 transition-colors hover:border-white/20"
-        style={{ boxShadow: `inset 0 -2px 0 ${col}` }}>
-        <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-display text-sm font-bold tabular-nums" style={{ color: col, background: down ? 'rgba(248,113,113,.12)' : 'rgba(52,211,153,.12)' }}>
-          {down ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />}{Math.abs(x.ch).toFixed(1)}%
-        </span>
-        <div className="absolute inset-x-0 top-6 mx-auto h-16 w-24 rounded-full blur-2xl" style={{ background: col, opacity: 0.1 }} />
-        <div className="relative h-20">
-          {!ok && <div className="absolute inset-x-6 inset-y-3 animate-pulse rounded-md bg-white/[0.05]" />}
-          {x.img && <img src={x.img} alt="" decoding="async" loading="lazy" onLoad={() => setOk(true)} className={cn('h-20 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)] transition duration-500 group-hover:scale-105', ok ? 'opacity-100' : 'opacity-0')} />}
-        </div>
-        <div className="relative mt-2 truncate text-[10px] uppercase tracking-wider text-zinc-500">{weapon}</div>
-        <div className="relative truncate text-[13px] font-semibold text-white">{rest.join(' | ') || weapon}</div>
-        <div className="relative flex items-center gap-1.5 text-[10px] text-zinc-500">
-          {x.st && <span className="font-bold text-orange-400">StatTrak™</span>}
-          {x.sv && <span className="font-bold text-yellow-300">Souvenir</span>}
-          <span className="truncate">{x.wear || ''}</span>
-        </div>
-        <div className="relative mt-1.5 flex items-baseline gap-2">
-          <span className="font-display text-lg font-bold tabular-nums text-white">{eur(x.price)}</span>
-          <span className="text-[11px] tabular-nums text-zinc-500 line-through">{eur(x.prev)}</span>
-        </div>
-      </Wrap>
-    </motion.div>
-  )
-}
-
-function Skins() {
-  const { t } = useI18n()
-  const [tab, setTab] = useState<'drops' | 'rises'>('drops')
-  const [more, setMore] = useState(false)
-  const [s, set] = useState<{ d: { drops: Move[]; rises: Move[]; fetchedAt: string } | null; err: boolean }>({ d: null, err: false })
-  useEffect(() => {
-    fetch('/api/skins').then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => set({ d, err: false }), () => set({ d: null, err: true }))
-  }, [])
-  const list = s.d ? s.d[tab] : []
-  return (
-    <div className="glass rounded-md p-4 lg:col-span-12">
-      <div className="mb-3 flex flex-wrap items-center gap-1">
-        <span className="mr-3 font-display text-sm font-bold uppercase tracking-wide text-white">{t('Skin market')}</span>
-        {([['drops', t('Biggest drops')], ['rises', t('Biggest rises')]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => { setTab(k); setMore(false) }} className={cn('relative inline-flex items-center gap-1.5 px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wide transition-colors', tab === k ? 'text-white' : 'text-zinc-500 hover:text-zinc-300')}>
-            {k === 'drops' ? <ArrowDown className="size-3.5 text-red-400" /> : <ArrowUp className="size-3.5 text-emerald-400" />}{l}
-            {tab === k && <motion.span layoutId="skin-tab" className="absolute inset-x-2 -bottom-px h-0.5 bg-ember-500" />}
-          </button>
-        ))}
-        <span className="ml-auto text-[11px] text-zinc-500">{t('Last 24 h vs 7-day median price')}</span>
-      </div>
-      {s.err ? <Empty text={t('Skin prices are unavailable right now.')} /> : !s.d ? (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-48 animate-pulse rounded-md bg-white/[0.04]" />)}</div>
-      ) : list.length === 0 ? <Empty text={t('No big price moves today.')} /> : (
-        <>
-          <div key={tab} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-            {list.slice(0, more ? 24 : 12).map((x, i) => <MoveCard key={x.name} x={x} i={i} />)}
-          </div>
-          {list.length > 12 && (
-            <div className="mt-3 flex justify-center">
-              <button onClick={() => setMore((m) => !m)} className="rounded-full border border-white/10 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/25 hover:text-white">{more ? t('Show less') : t('Show more')} ({list.length})</button>
-            </div>
-          )}
-        </>
-      )}
-      <div className="mt-2.5 text-[11px] text-zinc-600">{t('Prices: Skinport sales, updated every few hours. Click a skin to open it on Skinport.')}</div>
-    </div>
-  )
-}
-
 export function ProPanel() {
   const { t } = useI18n()
   return (
@@ -242,7 +164,6 @@ export function ProPanel() {
       <Reveal className="grid gap-3 lg:grid-cols-12 lg:gap-4">
         <Matches />
         <Rankings />
-        <Skins />
       </Reveal>
     </div>
   )

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BarChart3, Crosshair, Heart, Home, Package, Swords, Trophy } from 'lucide-react'
+import { BarChart3, Crosshair, Gem, Heart, Home, Package, Swords, Trophy } from 'lucide-react'
 import { useLeetify, useTwitch } from '@/lib/data'
 import { useI18n, type Lang } from '@/lib/i18n'
 import type { Leetify, TwitchState } from '@/lib/types'
@@ -22,6 +22,7 @@ import { GearPanel } from '@/panels/GearPanel'
 import { TwitchPanel } from '@/panels/TwitchPanel'
 import { YouTubePanel } from '@/panels/YouTubePanel'
 import { ProPanel } from '@/panels/ProPanel'
+import { SkinsPanel } from '@/panels/SkinsPanel'
 
 export const TABS = [
   { id: 'overview', label: 'Home', icon: Home, color: '#e0a23a' },
@@ -32,6 +33,7 @@ export const TABS = [
   { id: 'twitch', label: 'Watch', icon: null, color: '#9146ff' },
   { id: 'youtube', label: 'YouTube', icon: null, color: '#ff0033' },
   { id: 'pro', label: 'Pro', icon: Trophy, color: '#e0a23a' },
+  { id: 'skins', label: 'Skins', icon: Gem, color: '#e0a23a' },
 ] as const
 export type TabId = (typeof TABS)[number]['id']
 
@@ -87,9 +89,9 @@ function TopBar({ tab, go, tw, lt }: { tab: TabId; go: (t: TabId) => void; tw: T
               <Tooltip key={x.id} content={`${t(x.label)} · ${i + 1}`} side="bottom">
                 <button
                   onClick={() => go(x.id)}
-                  className={cn('group relative flex items-center gap-2 px-4 font-display text-[17px] font-semibold uppercase tracking-wide transition-colors xl:px-5', on ? 'text-white' : 'text-slate-400 hover:text-slate-100')}
+                  className={cn('group relative flex items-center gap-2 px-2 font-display text-[14px] font-semibold uppercase tracking-wide transition-colors xl:px-2.5 xl:text-[15px] 2xl:px-4 2xl:text-[17px]', on ? 'text-white' : 'text-slate-400 hover:text-slate-100')}
                 >
-                  <TabIcon tab={x} className={cn('size-4 transition-colors', on ? '' : 'opacity-60 group-hover:opacity-100')} />
+                  <TabIcon tab={x} className={cn('hidden size-4 transition-colors 2xl:block', on ? '' : 'opacity-60 group-hover:opacity-100')} />
                   {t(x.label)}
                   {x.id === 'twitch' && tw?.live && <LiveDot />}
                   {on && (
@@ -200,6 +202,7 @@ export default function App() {
     twitch: <TwitchPanel tw={tw} />,
     youtube: <YouTubePanel />,
     pro: <ProPanel />,
+    skins: <SkinsPanel />,
   }[tab]
 
   return (
