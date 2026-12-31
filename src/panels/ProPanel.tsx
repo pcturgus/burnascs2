@@ -356,7 +356,7 @@ export function ProPanel() {
   const q = norm(q0.trim())
   return (
     <div className="flex flex-col gap-3 lg:h-full lg:min-h-[620px] lg:gap-4">
-      <PanelHeader index="08" eyebrow={t('Pro scene')} title={t('Pro CS2 scene')} accent="#e0a23a" right={<SearchBox q={q0} setQ={setQ} />} />
+      <PanelHeader index="07" eyebrow={t('Pro scene')} title={t('Pro CS2 scene')} accent="#e0a23a" right={<SearchBox q={q0} setQ={setQ} />} />
       {/* desktop: one screen, three columns that each scroll on their own; phone: stacked */}
       <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-4">
         <Matches q={q} />

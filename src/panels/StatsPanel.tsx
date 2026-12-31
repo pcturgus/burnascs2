@@ -42,27 +42,6 @@ function Marker({ pos, label, top }: { pos: number; label: string; top?: boolean
   )
 }
 
-function PremSpark({ lt }: { lt: Leetify }) {
-  const { t } = useI18n()
-  const pts = lt.recent_matches.filter((m) => m.rt === 11 && typeof m.r === 'number').slice(0, 60).reverse().map((m) => m.r as number)
-  if (pts.length < 3) return <div className="flex-1" />
-  const lo = Math.min(...pts), hi = Math.max(...pts), W = 600, H = 90, span = Math.max(1, hi - lo)
-  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * W, H - 6 - ((v - lo) / span) * (H - 16)])
-  const line = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
-  const delta = pts[pts.length - 1] - pts[0]
-  const col = premColor(pts[pts.length - 1])
-  return (
-    <div className="relative mt-2 min-h-[70px] flex-1">
-      <div className="absolute right-0 top-0 text-right text-[11px] text-zinc-500">{t('Last {n} games').replace('{n}', String(pts.length))} <b className="ml-1 tabular-nums" style={{ color: delta >= 0 ? '#34d399' : '#f87171' }}>{delta >= 0 ? '+' : '−'}{Math.abs(delta).toLocaleString('en')}</b></div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-        <defs><linearGradient id="pspark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={col} stopOpacity=".28" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
-        <motion.path d={`${line} L${W},${H} L0,${H}Z`} fill="url(#pspark)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.8 }} />
-        <motion.path d={line} fill="none" stroke={col} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} />
-      </svg>
-    </div>
-  )
-}
-
 const ratingTier = (v: number) => (v >= 85 ? ['Elite', '#e4ae39'] : v >= 70 ? ['Great', '#34d399'] : v >= 50 ? ['Good', '#22d3ee'] : ['Average', '#a1a1aa'])
 
 export function StatsPanel({ lt, live, profileUrl = LINKS.leetify, faceitPeak = FACEIT_PEAK, medals = true, index = '02' }: { lt: Leetify; live: boolean; profileUrl?: string; faceitPeak?: number; medals?: boolean; index?: string }) {
@@ -101,8 +80,7 @@ export function StatsPanel({ lt, live, profileUrl = LINKS.leetify, faceitPeak = 
             <div><div className="eyebrow">{t('Premier · Current')}</div><div className="font-display text-5xl font-bold leading-none xl:text-6xl" style={{ color: premColor(prem), textShadow: `0 0 40px ${premColor(prem)}55` }}><NumberTicker value={prem} /></div></div>
             <div><div className="eyebrow">{t('Season Peak')}</div><div className="font-display text-3xl font-bold leading-none" style={{ color: premColor(peak) }}><NumberTicker value={peak} /></div></div>
           </div>
-          <PremSpark lt={lt} />
-          <div className="relative mt-1 py-6">
+          <div className="relative mt-auto py-6">
             <div className="flex h-2.5 overflow-hidden rounded-full">{PREM_COLORS.map((c) => <div key={c} className="flex-1" style={{ background: c }} />)}</div>
             <Marker pos={pos(prem)} label={t('NOW')} top /><Marker pos={pos(peak)} label={t('PEAK')} />
           </div>

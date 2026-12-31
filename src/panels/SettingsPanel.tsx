@@ -57,6 +57,11 @@ function Tiles({ rows, cols = 'grid-cols-3' }: { rows: string[][]; cols?: string
   )
 }
 
+const row = (k: string) => MOUSE.rows.find((r) => r[0] === k)?.[1] || ''
+const MOUSE_DPI = row('DPI'), MOUSE_SENS = row('Sensitivity')
+const EDPI = Math.round(parseFloat(MOUSE_DPI) * parseFloat(MOUSE_SENS)) || 0
+const MOUSE_ROWS = [...MOUSE.rows.slice(0, 2), ['eDPI', String(EDPI)], ...MOUSE.rows.slice(2)]
+
 export function SettingsPanel() {
   const { t } = useI18n()
   const toast = useToast()
@@ -103,9 +108,9 @@ export function SettingsPanel() {
           <CardTitle className="mb-3" icon={<Mouse />}>{t('Mouse')}</CardTitle>
           <div className="mb-3 flex items-center gap-4 rounded-md bg-gradient-to-r from-pink-500/10 to-transparent p-3 lg:min-h-0 lg:flex-1">
             <motion.img src="/img/gear/mouse.svg" alt={MOUSE.name} className="h-16 w-auto drop-shadow-[0_8px_20px_rgba(236,72,153,.4)] xl:h-20" whileHover={{ rotate: -8, scale: 1.08 }} />
-            <div><div className="font-bold text-white">{MOUSE.name}</div><div className="eyebrow">eDPI 880</div></div>
+            <div><div className="eyebrow">eDPI</div><div className="font-display text-4xl font-bold leading-none text-white">{EDPI}</div><div className="mt-1 text-[12px] text-slate-400">{MOUSE_DPI} DPI × {MOUSE_SENS}</div></div>
           </div>
-          <Tiles rows={MOUSE.rows} />
+          <Tiles rows={MOUSE_ROWS} />
         </SpotlightCard>
 
         {/* Video */}

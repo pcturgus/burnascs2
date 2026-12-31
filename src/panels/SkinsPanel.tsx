@@ -340,7 +340,7 @@ export function SkinsPanel() {
   const m = useMarket()
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
-      <PanelHeader index="09" eyebrow={t('Skins')} title={t('Skin lab')} accent="#e0a23a" />
+      <PanelHeader index="08" eyebrow={t('Skins')} title={t('Skin lab')} accent="#e0a23a" />
       <Reveal className="glass rounded-md p-4">
         <div>
           <div className="-mx-1 mb-4 flex gap-1 overflow-x-auto border-b border-white/[0.06] pb-px">

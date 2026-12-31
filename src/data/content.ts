@@ -12,7 +12,8 @@ export const LINKS = {
 
 export const MOUSE = {
   name: 'Logitech G Pro X Superlight 2',
-  rows: [['DPI', '800'], ['Sensitivity', '1.20'], ['eDPI', '880'], ['Zoom Sensitivity', '1'], ['Hz', '1000'], ['Windows Sensitivity', '6']],
+  // eDPI skaičiuojamas automatiškai: DPI × Sensitivity
+  rows: [['DPI', '800'], ['Sensitivity', '1.20'], ['Zoom Sensitivity', '1'], ['Hz', '1000'], ['Windows Sensitivity', '6']],
 }
 export const VIEWMODEL = [['FOV', '68'], ['Offset X', '2.5'], ['Offset Y', '2'], ['Offset Z', '-1.5'], ['Preset Pos', '0'], ['Bob', 'False']]
 

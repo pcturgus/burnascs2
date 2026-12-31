@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  "Live, clips & videos": "Transliacija, klipai ir vaizdo įrašai",
   "Your profile": "Tavo profilis",
   "That profile link is already taken.": "Tokia profilio nuoroda jau užimta.",
   "Profile link: 3–24 characters, only a–z, 0–9, - and _.": "Profilio nuoroda: 3–24 simboliai, tik a–z, 0–9, - ir _.",
@@ -414,7 +415,7 @@ const LT: Record<string, string> = {
   Home: 'Pagrindinis',
   Profile: 'Profilis',
   Inventory: 'Inventorius',
-  Watch: 'Transliacija',
+  Watch: 'Žiūrėti',
   'Watch stream': 'Žiūrėti transliaciją',
   'Live on Twitch': 'Gyvai Twitch',
   'Offline · last clips': 'Neprisijungęs · klipai',

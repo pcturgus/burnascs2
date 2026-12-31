@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Heart, Swords, TrendingUp } from 'lucide-react'
+import { Swords, TrendingUp } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fdate, isn, lvlColor, lvlFromElo, mean, mapName } from '@/lib/format'
 import type { Leetify, TwitchState } from '@/lib/types'
@@ -10,7 +10,6 @@ import { SplitText } from '@/components/fx/SplitText'
 import { TiltCard } from '@/components/fx/TiltCard'
 import { BorderBeam } from '@/components/fx/BorderBeam'
 import { NumberTicker } from '@/components/fx/NumberTicker'
-import { ShimmerButton } from '@/components/fx/ShimmerButton'
 import { Magnet } from '@/components/fx/Magnet'
 import { BrandIcon } from '@/components/fx/BrandIcon'
 import { LiveLottie } from '@/components/fx/LiveLottie'
@@ -165,7 +164,6 @@ export function Overview({ lt, tw, go }: { lt: Leetify; tw: TwitchState | null; 
                   {t('Watch stream')}
                 </a>
               </Magnet>
-              <Magnet strength={0.2}><ShimmerButton href={LINKS.donate} className="h-12 px-6 text-lg"><Heart className="size-4 fill-current" />{t('Donate')}</ShimmerButton></Magnet>
               <button onClick={() => go('matches')} className="inline-flex h-12 items-center gap-2 rounded-[4px] border border-white/15 bg-white/[0.04] px-5 font-display text-lg font-semibold uppercase text-slate-200 transition hover:border-white/30 hover:text-white">
                 <Swords className="size-4" />{t('Matches')}
               </button>

@@ -19,8 +19,7 @@ import { StatsPanel } from '@/panels/StatsPanel'
 import { MatchesPanel } from '@/panels/MatchesPanel'
 import { SettingsPanel } from '@/panels/SettingsPanel'
 import { GearPanel } from '@/panels/GearPanel'
-import { TwitchPanel } from '@/panels/TwitchPanel'
-import { YouTubePanel } from '@/panels/YouTubePanel'
+import { WatchPanel } from '@/panels/WatchPanel'
 import { ProPanel } from '@/panels/ProPanel'
 import { SkinsPanel } from '@/panels/SkinsPanel'
 
@@ -31,7 +30,6 @@ export const TABS = [
   { id: 'settings', label: 'Settings', icon: Crosshair, color: '#00ffd4' },
   { id: 'gear', label: 'Gear', icon: Package, color: '#e0a23a' },
   { id: 'twitch', label: 'Watch', icon: null, color: '#9146ff' },
-  { id: 'youtube', label: 'YouTube', icon: null, color: '#ff0033' },
   { id: 'pro', label: 'Pro', icon: Trophy, color: '#e0a23a' },
   { id: 'skins', label: 'Skins', icon: Gem, color: '#e0a23a' },
 ] as const
@@ -39,7 +37,7 @@ export type TabId = (typeof TABS)[number]['id']
 
 function TabIcon({ tab, className }: { tab: (typeof TABS)[number]; className?: string }) {
   const Icon = tab.icon
-  return Icon ? <Icon className={className} /> : <BrandIcon name={tab.id === 'twitch' ? 'twitch' : 'youtube'} className={className} />
+  return Icon ? <Icon className={className} /> : <BrandIcon name="twitch" className={className} />
 }
 
 /* ---------- CS2 main-menu style top bar ---------- */
@@ -125,7 +123,7 @@ function MobileDock({ tab, go }: { tab: TabId; go: (t: TabId) => void }) {
 }
 
 const readHash = (): TabId => {
-  const h = location.hash.replace('#', '')
+  const h = location.hash.replace('#', '') === 'youtube' ? 'twitch' : location.hash.replace('#', '')
   return (TABS.find((x) => x.id === h)?.id as TabId) || 'overview'
 }
 
@@ -133,6 +131,7 @@ export default function App() {
   const { data: lt, live } = useLeetify()
   const tw = useTwitch()
   const [tab, setTab] = useState<TabId>(readHash)
+  const ytStart = useMemo(() => location.hash === '#youtube', [])
   const [dir, setDir] = useState(1)
   const idx = TABS.findIndex((x) => x.id === tab)
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
@@ -188,8 +187,7 @@ export default function App() {
     matches: <MatchesPanel lt={lt} />,
     settings: <SettingsPanel />,
     gear: <GearPanel />,
-    twitch: <TwitchPanel tw={tw} />,
-    youtube: <YouTubePanel />,
+    twitch: <WatchPanel tw={tw} initialList={ytStart ? 'yt' : 'clips'} />,
     pro: <ProPanel />,
     skins: <SkinsPanel />,
   }[tab]
