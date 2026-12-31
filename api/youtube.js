@@ -32,6 +32,12 @@ async function liveCheck(req, res) {
     const id = vd ? vd[1] : canon
     const live = vd ? vdLive : !!canon && /"liveBroadcastDetails":\{"isLiveNow":true/.test(html);
     const out = { live };
+    if (q.debug === 'embed') {
+      const cid = path.startsWith('channel/') ? path.slice(8) : (html.match(/"externalId":"(UC[\w-]{22})"/) || html.match(/"channelId":"(UC[\w-]{22})"/) || [])[1];
+      const er = await fetch('https://www.youtube.com/embed/live_stream?channel=' + cid, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' } });
+      const eh = await er.text();
+      out.embed = { cid, status: er.status, len: eh.length, vids: [...new Set(eh.match(/"videoId":"[\w-]{11}"/g) || [])].slice(0, 3), isLive: (eh.match(/"isLive(Now|Content)?":\s*\w+/g) || []).slice(0, 4), offline: /LIVE_STREAM_OFFLINE|liveStreamOffline/.test(eh), title: (eh.match(/<title>([^<]{0,80})/) || [])[1], status2: (eh.match(/"playabilityStatus":\{"status":"(\w+)"/) || [])[1] };
+    }
     if (q.debug) out.debug = { status: r.status, url: r.url.replace(/[?#].*$/, ''), len: html.length, canonical: !!id, lbd: /"liveBroadcastDetails"/.test(html), isLiveNow: (html.match(/"isLiveNow":\s*\w+/) || [])[0] || null, consent: /consent\.youtube|before you continue/i.test(html), title: (html.match(/<title>([^<]{0,80})/) || [])[1], liveNowBadge: (html.match(/BADGE_STYLE_TYPE_LIVE_NOW/g) || []).length, styleLive: (html.match(/"style":"LIVE"/g) || []).length, watchIds: [...new Set((html.match(/watch\?v=[\w-]{11}/g) || []))].slice(0, 3), ogUrl: (html.match(/<meta property="og:url" content="([^"]+)"/) || [])[1], isLiveTrue: /"isLive":true/.test(html) };
     if (live) {
       out.id = id;
