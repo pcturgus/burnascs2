@@ -2,6 +2,7 @@
 // Free plan = 500 requests / month, so every section is cached hard on Vercel's CDN:
 //   s=matches  -> upcoming + recent (2 calls)  every 6 h  ≈ 240 / month
 //   s=rankings -> VRS top 20         (1 call)  every 24 h ≈  30 / month
+//   s=players  -> leaderboard + VRS   (2 calls) every 24 h ≈  60 / month
 // Skin prices come from Skinport instead (api/skins.js), so they cost no Cito quota.
 const BASE = 'https://api.citoapi.com/api/v1/cs2/';
 
@@ -65,6 +66,23 @@ module.exports = async (req, res) => {
       body = {
         teams: d.map((r) => ({ ...team(r.team, r.teamName), rank: r.rank, points: r.points, change: r.change, region: r.region })),
         date: d[0] && d[0].rankingDate,
+      };
+      maxAge = 24 * 3600;
+    } else if (s === 'players') {
+      // top 200 by rating over 90 days (min 20 maps), kept to players of VRS top-30 teams so the list
+      // shows names people know; every stat comes along, so the site re-sorts without new calls.
+      const [lb, vrs] = await Promise.all([cito('leaderboards/rating?limit=200', key), cito('rankings/vrs?limit=30', key)]);
+      const top = new Set(vrs.map((t) => t.teamId));
+      const P = (x) => ({
+        name: x.playerName || (x.player && x.player.nickname),
+        team: x.teamName,
+        img: x.player && !x.player.imageIsPlaceholder ? x.player.imageUrl : null,
+        cc: x.player && x.player.countryCode,
+        maps: x.maps, rating: x.rating, adr: x.adr, kast: x.kast, kd: x.kd, kills: x.kills, ok: x.openingKills,
+      });
+      body = {
+        players: lb.filter((x) => top.has(x.teamId)).map(P),
+        lt: lb.filter((x) => x.player && x.player.countryCode === 'LT').map(P),
       };
       maxAge = 24 * 3600;
     } else {

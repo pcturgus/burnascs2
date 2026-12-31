@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowDown, ArrowUp, Minus, Radio, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowUp, Flag, Minus, Radio, Trophy, User } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { mapImg } from '@/data/maps'
 import { cn } from '@/lib/utils'
@@ -156,6 +156,94 @@ function Rankings() {
   )
 }
 
+type Player = { name: string; team?: string; img?: string | null; cc?: string; maps: number; rating: number; adr: number; kast: number; kd: number; kills: number; ok: number }
+const METRICS = [
+  { k: 'rating', l: 'Rating', f: (v: number) => v.toFixed(2) },
+  { k: 'adr', l: 'ADR', f: (v: number) => v.toFixed(1) },
+  { k: 'kd', l: 'K/D', f: (v: number) => v.toFixed(2) },
+  { k: 'kast', l: 'KAST', f: (v: number) => Math.round(v * 100) + '%' },
+  { k: 'ok', l: 'Opening kills', f: (v: number) => String(v) },
+] as const
+type MKey = (typeof METRICS)[number]['k']
+
+function Face({ p, size = 'size-9' }: { p: Player; size?: string }) {
+  const [bad, setBad] = useState(false)
+  return p.img && !bad
+    ? <img src={p.img} alt="" loading="lazy" onError={() => setBad(true)} className={cn(size, 'shrink-0 rounded-md bg-white/[0.06] object-cover object-top')} />
+    : <span className={cn(size, 'grid shrink-0 place-items-center rounded-md bg-white/[0.06] text-zinc-500')}><User className="size-4" /></span>
+}
+
+function Players() {
+  const { t } = useI18n()
+  const { d, err } = useCito<{ players: Player[]; lt: Player[] }>('s=players')
+  const [m, setM] = useState<MKey>('rating')
+  const [all, setAll] = useState(false)
+  const metric = METRICS.find((x) => x.k === m)!
+  const list = (d?.players || []).slice().sort((a, b) => (b[m] as number) - (a[m] as number))
+  const max = list.length ? (list[0][m] as number) : 1
+  return (
+    <>
+      <div className="glass rounded-md p-4 lg:col-span-8">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="font-display text-sm font-bold uppercase tracking-wide text-white">{t('Top players')}</span>
+          <span className="text-[11px] text-zinc-500">{t('VRS top 30 teams · last 90 days · min. 20 maps')}</span>
+          <div className="ml-auto inline-flex flex-wrap rounded-md border border-white/10 p-0.5">
+            {METRICS.map((x) => (
+              <button key={x.k} onClick={() => setM(x.k)} className={cn('rounded px-2.5 py-1 text-xs font-semibold transition-colors', m === x.k ? 'bg-ember-500/20 text-white' : 'text-zinc-400 hover:text-zinc-200')}>{t(x.l)}</button>
+            ))}
+          </div>
+        </div>
+        {err ? <Empty text={t('Player stats are unavailable right now.')} /> : !d ? <Skel n={6} /> : list.length === 0 ? <Empty text={t('No player stats yet.')} /> : (
+          <>
+            <ol className="space-y-1">
+              {list.slice(0, all ? 40 : 10).map((p, i) => (
+                <li key={p.name + p.team} className={cn('grid grid-cols-[28px_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 hover:bg-white/[0.04]', i < 3 && 'bg-ember-500/[0.06]')}>
+                  <span className={cn('text-right font-display text-sm font-bold tabular-nums', i < 3 ? 'text-ember-400' : 'text-zinc-500')}>{i + 1}</span>
+                  <Face p={p} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2"><span className="truncate text-sm font-bold text-white">{p.name}</span>{p.cc && <span className="rounded bg-white/[0.06] px-1 text-[9px] font-bold text-zinc-400">{p.cc}</span>}</div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="w-28 truncate text-[11px] text-zinc-500">{p.team}</span>
+                      <span className="hidden h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06] sm:block"><span className="block h-full rounded-full bg-gradient-to-r from-ember-600 to-amber-300" style={{ width: `${Math.max(8, ((p[m] as number) / max) * 100)}%` }} /></span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-display text-lg font-bold tabular-nums text-white">{metric.f(p[m] as number)}</div>
+                    <div className="text-[10px] text-zinc-500">{p.maps} {t('maps')}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {list.length > 10 && <div className="mt-2 flex justify-center"><button onClick={() => setAll((x) => !x)} className="rounded-full border border-white/10 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/25 hover:text-white">{all ? t('Show less') : t('Show more')} ({Math.min(40, list.length)})</button></div>}
+          </>
+        )}
+      </div>
+      <div className="glass flex flex-col rounded-md p-4 lg:col-span-4">
+        <div className="mb-3 flex items-center gap-2"><Flag className="size-4 text-ember-400" /><span className="font-display text-sm font-bold uppercase tracking-wide text-white">{t('Lithuanians in the pro scene')}</span></div>
+        {err ? <Empty text={t('Player stats are unavailable right now.')} /> : !d ? <Skel n={2} /> : d.lt.length === 0 ? <Empty text={t('No Lithuanian players in the top 200 right now.')} /> : (
+          <div className="space-y-2">
+            {d.lt.map((p) => (
+              <div key={p.name} className="flex items-center gap-3 rounded-md bg-black/25 p-3">
+                <Face p={p} size="size-14" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-display text-xl font-bold text-white">{p.name}</div>
+                  <div className="truncate text-xs text-zinc-400">{p.team}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 text-right text-[11px] text-zinc-500">
+                  <span>Rating</span><b className="font-display text-sm text-white tabular-nums">{p.rating.toFixed(2)}</b>
+                  <span>ADR</span><b className="font-display text-sm text-white tabular-nums">{p.adr.toFixed(0)}</b>
+                  <span>K/D</span><b className="font-display text-sm text-white tabular-nums">{p.kd.toFixed(2)}</b>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mt-auto pt-3 text-[11px] text-zinc-600">{t('From the top 200 players by rating over the last 90 days.')}</div>
+      </div>
+    </>
+  )
+}
+
 export function ProPanel() {
   const { t } = useI18n()
   return (
@@ -164,6 +252,7 @@ export function ProPanel() {
       <Reveal className="grid gap-3 lg:grid-cols-12 lg:gap-4">
         <Matches />
         <Rankings />
+        <Players />
       </Reveal>
     </div>
   )

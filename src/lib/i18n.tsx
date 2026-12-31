@@ -3,6 +3,15 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'lt'
 
 const LT: Record<string, string> = {
+  'Top players': 'Geriausi žaidėjai',
+  'VRS top 30 teams · last 90 days · min. 20 maps': 'VRS top 30 komandos · 90 d. · min. 20 žemėlapių',
+  'Opening kills': "Opening kill'ai",
+  'Player stats are unavailable right now.': 'Žaidėjų statistika šiuo metu nepasiekiama.',
+  'No player stats yet.': 'Žaidėjų statistikos dar nėra.',
+  'maps': 'žem.',
+  'Lithuanians in the pro scene': 'Lietuviai pro scenoje',
+  'No Lithuanian players in the top 200 right now.': 'Šiuo metu top 200 lietuvių nėra.',
+  'From the top 200 players by rating over the last 90 days.': 'Iš 200 geriausių žaidėjų pagal rating per 90 dienų.',
   'That is all': 'Daugiau nėra',
   'Found': 'Rasta',
   'matching combos': 'derančių combo',
