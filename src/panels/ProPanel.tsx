@@ -181,6 +181,8 @@ function Players() {
   const metric = METRICS.find((x) => x.k === m)!
   const list = (d?.players || []).slice().sort((a, b) => (b[m] as number) - (a[m] as number))
   const max = list.length ? (list[0][m] as number) : 1
+  const min = list.length ? (list[Math.min(list.length, 40) - 1][m] as number) : 0
+  const bar = (v: number) => 12 + 88 * (max > min ? (v - min) / (max - min) : 1) // spread the small differences
   return (
     <>
       <div className="glass rounded-md p-4 lg:col-span-8">
@@ -204,7 +206,7 @@ function Players() {
                     <div className="flex items-center gap-2"><span className="truncate text-sm font-bold text-white">{p.name}</span>{p.cc && <span className="rounded bg-white/[0.06] px-1 text-[9px] font-bold text-zinc-400">{p.cc}</span>}</div>
                     <div className="mt-1 flex items-center gap-2">
                       <span className="w-28 truncate text-[11px] text-zinc-500">{p.team}</span>
-                      <span className="hidden h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06] sm:block"><span className="block h-full rounded-full bg-gradient-to-r from-ember-600 to-amber-300" style={{ width: `${Math.max(8, ((p[m] as number) / max) * 100)}%` }} /></span>
+                      <span className="hidden h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06] sm:block"><span className="block h-full rounded-full bg-gradient-to-r from-ember-600 to-amber-300" style={{ width: `${bar(p[m] as number)}%` }} /></span>
                     </div>
                   </div>
                   <div className="text-right">
