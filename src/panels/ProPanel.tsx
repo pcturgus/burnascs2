@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowDown, ArrowUp, Flag, Minus, Radio, Trophy, User } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Flag, Minus, Radio, Search, Trophy, User, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { mapImg } from '@/data/maps'
 import { cn } from '@/lib/utils'
@@ -8,7 +8,7 @@ import { Reveal } from '@/components/fx/Reveal'
 import { PanelHeader } from './PanelHeader'
 
 type Team = { name: string; tag?: string; logo?: string | null; cc?: string; rank?: number; score: number | null }
-type PMatch = { id: string; at: string; status: string; bo?: number; event?: string; eventLogo?: string | null; t1: Team; t2: Team; win: 0 | 1 | 2; maps: { n: string; a: number | null; b: number | null }[] }
+type PMatch = { id: string; at: string; status: string; bo?: number; event?: string; ev?: string | null; eventLogo?: string | null; t1: Team; t2: Team; win: 0 | 1 | 2; maps: { n: string; a: number | null; b: number | null }[] }
 type Ranked = Team & { rank: number; points: number; change: number; region?: string }
 
 /* one fetch per section; the server caches each for hours, so this is cheap */
@@ -25,6 +25,9 @@ function useCito<T>(qs: string) {
   return s
 }
 
+
+const norm = (x?: string | null) => (x || '').toLowerCase()
+const hit = (q: string, ...xs: (string | null | undefined)[]) => !q || xs.some((x) => norm(x).includes(q))
 
 function Logo({ t, size = 'size-7' }: { t: Team; size?: string }) {
   const [bad, setBad] = useState(false)
@@ -44,7 +47,67 @@ function Skel({ n = 5 }: { n?: number }) {
   return <div className="space-y-2 p-1">{Array.from({ length: n }, (_, i) => <div key={i} className="h-14 animate-pulse rounded-md bg-white/[0.04]" />)}</div>
 }
 
+type SPlayer = { name: string; team?: string; tid?: string; img?: string | null; k: number; d: number; a: number; adr: number; kast: number; rating: number; hs: number; fk: number }
+
+function Scoreboard({ m }: { m: PMatch }) {
+  const { t } = useI18n()
+  const { d, err } = useCito<{ maps: SPlayer[][]; available: boolean }>('s=match&id=' + encodeURIComponent(m.id))
+  const [mi, setMi] = useState(-1) // -1 = all maps
+  if (err) return <div className="px-3 py-4 text-center text-xs text-zinc-500">{t('Match stats are unavailable right now.')}</div>
+  if (!d) return <div className="h-24 animate-pulse rounded-md bg-white/[0.03]" />
+  if (!d.available) return <div className="px-3 py-4 text-center text-xs text-zinc-500">{t('No player stats for this match.')}</div>
+  // all maps: sum counts, average rates
+  const rows: SPlayer[] = mi >= 0 ? d.maps[mi] || [] : Object.values(d.maps.flat().reduce((acc: Record<string, SPlayer & { n: number }>, p) => {
+    const a = acc[p.name] || (acc[p.name] = { ...p, k: 0, d: 0, a: 0, adr: 0, kast: 0, rating: 0, hs: 0, fk: 0, n: 0 })
+    a.k += p.k; a.d += p.d; a.a += p.a; a.fk += p.fk; a.adr += p.adr; a.kast += p.kast; a.rating += p.rating; a.n++
+    return acc
+  }, {})).map((p) => ({ ...p, adr: p.adr / p.n, kast: p.kast / p.n, rating: p.rating / p.n }))
+  const teams = [...new Set(rows.map((r) => r.team))]
+  return (
+    <div className="mt-1 rounded-md bg-black/30 p-2.5">
+      <div className="mb-2 flex flex-wrap gap-1">
+        {[{ i: -1, l: t('All maps') }, ...d.maps.map((_, i) => ({ i, l: m.maps[i]?.n || t('Map') + ' ' + (i + 1) }))].map((x) => (
+          <button key={x.i} onClick={() => setMi(x.i)} className={cn('rounded px-2 py-0.5 text-[11px] font-semibold transition-colors', mi === x.i ? 'bg-ember-500/20 text-white' : 'text-zinc-400 hover:text-zinc-200')}>{x.l}</button>
+        ))}
+      </div>
+      <div className="space-y-2.5">
+        {teams.map((tm) => (
+          <table key={tm} className="w-full text-[11px] tabular-nums">
+            <thead><tr className="text-zinc-500"><th className="pb-1 text-left font-semibold text-zinc-300">{tm}</th><th className="w-14 text-right font-medium">K–D</th><th className="w-10 text-right font-medium">+/−</th><th className="w-10 text-right font-medium">ADR</th><th className="w-11 text-right font-medium">KAST</th><th className="w-12 text-right font-medium">Rating</th></tr></thead>
+            <tbody>
+              {rows.filter((r) => r.team === tm).sort((a, b) => b.rating - a.rating).map((r) => (
+                <tr key={r.name} className="border-t border-white/[0.04]">
+                  <td className="py-1 font-semibold text-white">{r.name}</td>
+                  <td className="text-right text-zinc-300">{r.k}–{r.d}</td>
+                  <td className={cn('text-right font-semibold', r.k - r.d > 0 ? 'text-emerald-400' : r.k - r.d < 0 ? 'text-red-400' : 'text-zinc-500')}>{r.k - r.d > 0 ? '+' : ''}{r.k - r.d}</td>
+                  <td className="text-right text-zinc-300">{r.adr.toFixed(0)}</td>
+                  <td className="text-right text-zinc-300">{Math.round(r.kast * 100)}%</td>
+                  <td className={cn('text-right font-display text-sm font-bold', r.rating >= 1.1 ? 'text-emerald-400' : r.rating < 0.9 ? 'text-red-400' : 'text-white')}>{r.rating.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function MatchRow({ m, lang, past }: { m: PMatch; lang: string; past: boolean }) {
+  const [open, setOpen] = useState(false)
+  const { t } = useI18n()
+  if (past) return (
+    <div>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} title={t('Show scoreboard')} className="block w-full text-left">
+        <MatchCard m={m} lang={lang} past open={open} />
+      </button>
+      {open && <Scoreboard m={m} />}
+    </div>
+  )
+  return <MatchCard m={m} lang={lang} past={false} open={false} />
+}
+
+function MatchCard({ m, lang, past, open }: { m: PMatch; lang: string; past: boolean; open: boolean }) {
   const d = new Date(m.at)
   const live = m.status === 'live'
   const loc = lang === 'lt' ? 'lt-LT' : 'en-GB'
@@ -91,21 +154,70 @@ function MatchRow({ m, lang, past }: { m: PMatch; lang: string; past: boolean })
             ))}
           </span>
         )}
+        {past && <ChevronDown className={cn('size-3.5 shrink-0 text-zinc-500 transition-transform', !m.maps.length && 'ml-auto', open && 'rotate-180')} />}
       </div>
     </div>
   )
 }
 
-function Matches() {
+type BTeam = { name: string; logo?: string | null; score?: number | null; win: boolean }
+type Bracket = { event?: string; available: boolean; brackets: { name: string; rounds: { name: string; matches: { id: string; teams: BTeam[] }[] }[] }[] }
+
+function BracketView({ ev, q }: { ev: string; q: string }) {
+  const { t } = useI18n()
+  const { d, err } = useCito<Bracket>('s=bracket&ev=' + encodeURIComponent(ev))
+  if (err) return <Empty text={t('The bracket is unavailable right now.')} />
+  if (!d) return <Skel n={4} />
+  if (!d.available) return <Empty text={t('This tournament has no bracket yet. It appears once the playoffs are set.')} />
+  return (
+    <div className="space-y-4">
+      <div className="text-xs font-semibold text-zinc-300">{d.event}</div>
+      {d.brackets.map((b) => (
+        <div key={b.name}>
+          {d.brackets.length > 1 && <div className="mb-1.5 text-[11px] uppercase tracking-wider text-zinc-500">{b.name}</div>}
+          <div className="flex gap-3 overflow-x-auto pb-1 thin-scroll">
+            {b.rounds.map((r) => (
+              <div key={r.name} className="flex min-w-[170px] flex-1 flex-col justify-around gap-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{r.name}</div>
+                {r.matches.map((m) => (
+                  <div key={m.id} className={cn('overflow-hidden rounded-md border border-white/[0.06] bg-black/25', q && m.teams.some((x) => hit(q, x.name)) && 'border-ember-500/60')}>
+                    {m.teams.map((x, i) => (
+                      <div key={i} className={cn('flex items-center gap-2 px-2 py-1.5 text-xs', i && 'border-t border-white/[0.04]')}>
+                        <Logo t={{ name: x.name, logo: x.logo, score: null }} size="size-5" />
+                        <span className={cn('min-w-0 flex-1 truncate font-semibold', x.win ? 'text-white' : 'text-zinc-400')}>{x.name}</span>
+                        <span className={cn('font-display font-bold tabular-nums', x.win ? 'text-emerald-400' : 'text-zinc-500')}>{x.score ?? '–'}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* the event with the best-ranked teams among the coming matches */
+function topEvent(list: PMatch[]) {
+  const best: Record<string, number> = {}
+  for (const m of list) if (m.ev) best[m.ev] = Math.min(best[m.ev] ?? 999, m.t1.rank || 999, m.t2.rank || 999)
+  return Object.entries(best).sort((a, b) => a[1] - b[1])[0]?.[0] || null
+}
+
+function Matches({ q }: { q: string }) {
   const { t, lang } = useI18n()
   const { d, err } = useCito<{ upcoming: PMatch[]; recent: PMatch[] }>('s=matches')
-  const [tab, setTab] = useState<'up' | 'rec'>('up')
-  const live = (d?.upcoming || []).filter((m) => m.status === 'live')
-  const list = tab === 'up' ? (d?.upcoming || []).filter((m) => m.status !== 'live') : d?.recent || []
+  const [tab, setTab] = useState<'up' | 'rec' | 'ev'>('up')
+  const f = (m: PMatch) => hit(q, m.t1.name, m.t2.name, m.event)
+  const live = (d?.upcoming || []).filter((m) => m.status === 'live' && f(m))
+  const list = tab === 'up' ? (d?.upcoming || []).filter((m) => m.status !== 'live' && f(m)) : (d?.recent || []).filter(f)
+  const ev = d ? topEvent([...d.upcoming, ...d.recent]) : null
   return (
     <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
       <div className="mb-3 flex items-center gap-1">
-        {([['up', t('Upcoming')], ['rec', t('Results')]] as const).map(([k, l]) => (
+        {([['up', t('Upcoming')], ['rec', t('Results')], ...(ev ? [['ev', t('Tournament')]] : [])] as ['up' | 'rec' | 'ev', string][]).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={cn('relative px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wide transition-colors', tab === k ? 'text-white' : 'text-zinc-500 hover:text-zinc-300')}>
             {l}
             {tab === k && <motion.span layoutId="pro-tab" className="absolute inset-x-2 -bottom-px h-0.5 bg-ember-500" />}
@@ -118,7 +230,8 @@ function Matches() {
           {live.length > 0 && tab === 'up' && live.map((m) => <MatchRow key={m.id} m={m} lang={lang} past={false} />)}
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-2">
-              {list.length ? list.map((m) => <MatchRow key={m.id} m={m} lang={lang} past={tab === 'rec'} />) : <Empty text={t('No matches to show.')} />}
+              {tab === 'ev' && ev ? <BracketView ev={ev} q={q} /> : list.length ? list.map((m) => <MatchRow key={m.id} m={m} lang={lang} past={tab === 'rec'} />) : <Empty text={q ? t('Nothing matches your search.') : t('No matches to show.')} />}
+              {tab === 'rec' && list.length > 0 && <div className="pt-1 text-center text-[11px] text-zinc-600">{t('Click a result to see the scoreboard.')}</div>}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -127,19 +240,55 @@ function Matches() {
   )
 }
 
-function Rankings() {
+type Transfer = { name: string; img?: string | null; from?: string | null; fromLogo?: string | null; to?: string | null; toLogo?: string | null; role?: string | null; status?: string | null; date?: string }
+
+function Transfers({ q }: { q: string }) {
   const { t, lang } = useI18n()
-  const { d, err } = useCito<{ teams: Ranked[]; date?: string }>('s=rankings')
+  const { d, err } = useCito<{ transfers: Transfer[] }>('s=transfers')
+  if (err) return <Empty text={t('Transfers are unavailable right now.')} />
+  if (!d) return <Skel n={5} />
+  const list = d.transfers.filter((x) => hit(q, x.name, x.from, x.to))
+  if (!list.length) return <Empty text={q ? t('Nothing matches your search.') : t('No transfers yet.')} />
+  return (
+    <ul data-lenis-prevent className="space-y-1.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
+      {list.map((x, i) => (
+        <li key={i} className="rounded-md bg-black/25 px-2.5 py-2">
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{x.name}</span>
+            {x.date && <span className="shrink-0 text-[10px] text-zinc-500">{new Date(x.date).toLocaleDateString(lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'short' })}</span>}
+          </div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
+            <Logo t={{ name: x.from || '—', logo: x.fromLogo, score: null }} size="size-4" />
+            <span className="min-w-0 truncate">{x.from || t('No team')}</span>
+            <ArrowRight className="size-3 shrink-0 text-zinc-600" />
+            <Logo t={{ name: x.to || '—', logo: x.toLogo, score: null }} size="size-4" />
+            <span className="min-w-0 truncate font-semibold text-zinc-200">{x.to || t('No team')}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Rankings({ q }: { q: string }) {
+  const { t, lang } = useI18n()
+  const { d, err } = useCito<{ teams: Ranked[]; date?: string }>('s=players')
+  const [tab, setTab] = useState<'vrs' | 'tr'>('vrs')
+  const teams = (d?.teams || []).filter((x) => hit(q, x.name))
   return (
     <div className="glass flex min-h-0 flex-col rounded-md p-4 lg:col-span-3 lg:col-start-10 lg:row-start-1">
-      <div className="mb-3 flex items-baseline gap-2">
-        <Trophy className="size-4 self-center text-ember-400" />
-        <span className="font-display text-sm font-bold uppercase tracking-wide text-white">{t('VRS ranking')}</span>
-        {d?.date && <span className="ml-auto text-[11px] text-zinc-500">{new Date(d.date).toLocaleDateString(lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'short' })}</span>}
+      <div className="mb-3 flex items-center gap-1">
+        {([['vrs', t('VRS ranking')], ['tr', t('Transfers')]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} className={cn('relative inline-flex items-center gap-1.5 px-2 py-1 font-display text-sm font-bold uppercase tracking-wide transition-colors', tab === k ? 'text-white' : 'text-zinc-500 hover:text-zinc-300')}>
+            {k === 'vrs' && <Trophy className="size-3.5 text-ember-400" />}{l}
+            {tab === k && <motion.span layoutId="rank-tab" className="absolute inset-x-1.5 -bottom-px h-0.5 bg-ember-500" />}
+          </button>
+        ))}
+        {tab === 'vrs' && d?.date && <span className="ml-auto text-[11px] text-zinc-500">{new Date(d.date).toLocaleDateString(lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'short' })}</span>}
       </div>
-      {err ? <Empty text={t('Ranking is unavailable right now.')} /> : !d ? <Skel n={8} /> : (
+      {tab === 'tr' ? <Transfers q={q} /> : err ? <Empty text={t('Ranking is unavailable right now.')} /> : !d ? <Skel n={8} /> : !teams.length ? <Empty text={t('Nothing matches your search.')} /> : (
         <ol data-lenis-prevent className="space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
-          {d.teams.map((x) => (
+          {teams.map((x) => (
             <li key={x.rank + x.name} className={cn('flex items-center gap-2.5 rounded px-2 py-1.5 hover:bg-white/[0.04]', x.rank <= 3 && 'bg-ember-500/[0.06]')}>
               <span className={cn('w-6 text-right font-display text-sm font-bold tabular-nums', x.rank <= 3 ? 'text-ember-400' : 'text-zinc-500')}>{x.rank}</span>
               <Logo t={x} size="size-6" />
@@ -173,15 +322,16 @@ function Face({ p, size = 'size-9' }: { p: Player; size?: string }) {
     : <span className={cn(size, 'grid shrink-0 place-items-center rounded-md bg-white/[0.06] text-zinc-500')}><User className="size-4" /></span>
 }
 
-function Players() {
+function Players({ q }: { q: string }) {
   const { t } = useI18n()
   const { d, err } = useCito<{ players: Player[]; lt: Player[] }>('s=players')
   const [m, setM] = useState<MKey>('rating')
   const [all, setAll] = useState(false)
   const metric = METRICS.find((x) => x.k === m)!
-  const list = (d?.players || []).slice().sort((a, b) => (b[m] as number) - (a[m] as number))
-  const max = list.length ? (list[0][m] as number) : 1
-  const min = list.length ? (list[Math.min(list.length, 40) - 1][m] as number) : 0
+  const ranked = (d?.players || []).slice().sort((a, b) => (b[m] as number) - (a[m] as number)).map((p, i) => ({ ...p, pos: i + 1 }))
+  const list = ranked.filter((p) => hit(q, p.name, p.team))
+  const max = ranked.length ? (ranked[0][m] as number) : 1
+  const min = ranked.length ? (ranked[Math.min(ranked.length, 40) - 1][m] as number) : 0
   const bar = (v: number) => 12 + 88 * (max > min ? (v - min) / (max - min) : 1) // spread the small differences
   return (
     <>
@@ -195,12 +345,12 @@ function Players() {
             ))}
           </div>
         </div>
-        {err ? <Empty text={t('Player stats are unavailable right now.')} /> : !d ? <Skel n={6} /> : list.length === 0 ? <Empty text={t('No player stats yet.')} /> : (
+        {err ? <Empty text={t('Player stats are unavailable right now.')} /> : !d ? <Skel n={6} /> : list.length === 0 ? <Empty text={q ? t('Nothing matches your search.') : t('No player stats yet.')} /> : (
           <>
             <ol data-lenis-prevent className="space-y-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto thin-scroll lg:pr-1">
               {list.slice(0, 40).map((p, i) => (
-                <li key={p.name + p.team} className={cn('grid-cols-[28px_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 hover:bg-white/[0.04]', i < 3 && 'bg-ember-500/[0.06]', i >= 10 && !all ? 'hidden lg:grid' : 'grid')}>
-                  <span className={cn('text-right font-display text-sm font-bold tabular-nums', i < 3 ? 'text-ember-400' : 'text-zinc-500')}>{i + 1}</span>
+                <li key={p.name + p.team} className={cn('grid-cols-[28px_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 hover:bg-white/[0.04]', p.pos <= 3 && 'bg-ember-500/[0.06]', i >= 10 && !all ? 'hidden lg:grid' : 'grid')}>
+                  <span className={cn('text-right font-display text-sm font-bold tabular-nums', p.pos <= 3 ? 'text-ember-400' : 'text-zinc-500')}>{p.pos}</span>
                   <Face p={p} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2"><span className="truncate text-sm font-bold text-white">{p.name}</span>{p.cc && <span className="rounded bg-white/[0.06] px-1 text-[9px] font-bold text-zinc-400">{p.cc}</span>}</div>
@@ -246,16 +396,30 @@ function Players() {
   )
 }
 
-export function ProPanel() {
+function SearchBox({ q, setQ }: { q: string; setQ: (v: string) => void }) {
   const { t } = useI18n()
   return (
+    <label className="relative flex w-full items-center sm:w-72">
+      <Search className="pointer-events-none absolute left-3 size-4 text-zinc-500" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search team or player')} aria-label={t('Search team or player')}
+        className="h-10 w-full rounded-md border border-white/10 bg-black/30 pl-9 pr-9 text-sm text-white placeholder:text-zinc-500 focus:border-ember-500/60 focus:outline-none" />
+      {q && <button onClick={() => setQ('')} aria-label={t('Clear search')} className="absolute right-2 grid size-6 place-items-center rounded text-zinc-400 hover:text-white"><X className="size-4" /></button>}
+    </label>
+  )
+}
+
+export function ProPanel() {
+  const { t } = useI18n()
+  const [q0, setQ] = useState('')
+  const q = norm(q0.trim())
+  return (
     <div className="flex flex-col gap-3 lg:h-full lg:min-h-[620px] lg:gap-4">
-      <PanelHeader index="08" eyebrow={t('Pro scene')} title={t('Pro CS2 scene')} accent="#e0a23a" />
+      <PanelHeader index="08" eyebrow={t('Pro scene')} title={t('Pro CS2 scene')} accent="#e0a23a" right={<SearchBox q={q0} setQ={setQ} />} />
       {/* desktop: one screen, three columns that each scroll on their own; phone: stacked */}
       <Reveal className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-4">
-        <Matches />
-        <Players />
-        <Rankings />
+        <Matches q={q} />
+        <Players q={q} />
+        <Rankings q={q} />
       </Reveal>
     </div>
   )

@@ -2,7 +2,10 @@
 // Free plan = 500 requests / month, so every section is cached hard on Vercel's CDN:
 //   s=matches  -> upcoming + recent (2 calls)  every 6 h  ≈ 240 / month
 //   s=rankings -> VRS top 20         (1 call)  every 24 h ≈  30 / month
-//   s=players  -> leaderboard + VRS   (2 calls) every 24 h ≈  60 / month
+//   s=players  -> leaderboard + VRS   (2 calls) every 24 h ≈  60 / month (also feeds the VRS card)
+//   s=match    -> one finished match's scoreboard, on click, cached a year
+//   s=transfers-> latest transfers    (2 calls) every 7 d  ≈   9 / month
+//   s=bracket  -> one event's bracket (1 call)  every 24 h ≈  30 / month
 // Skin prices come from Skinport instead (api/skins.js), so they cost no Cito quota.
 const BASE = 'https://api.citoapi.com/api/v1/cs2/';
 
@@ -34,6 +37,7 @@ const match = (m) => ({
   status: m.status,
   bo: m.bestOf,
   event: (m.event && m.event.name) || m.eventName,
+  ev: m.eventSlug || (m.event && m.event.slug) || null,
   eventLogo: (m.event && m.event.imageUrl) || m.eventLogoUrl || null,
   t1: team(m.team1, m.team1Name, m.team1Score),
   t2: team(m.team2, m.team2Name, m.team2Score),
@@ -83,6 +87,62 @@ module.exports = async (req, res) => {
       body = {
         players: lb.filter((x) => top.has(x.teamId)).map(P),
         lt: lb.filter((x) => x.player && x.player.countryCode === 'LT').map(P),
+        // the VRS list comes with this call anyway, so the ranking card uses it (no separate call)
+        teams: vrs.slice(0, 20).map((r) => ({ ...team(r.team, r.teamName), rank: r.rank, points: r.points, change: r.change, region: r.region })),
+        date: vrs[0] && vrs[0].rankingDate,
+      };
+      maxAge = 24 * 3600;
+    } else if (s === 'match') {
+      // scoreboard of one finished match; finished matches never change, so it's cached for a year
+      const id = String((req.query && req.query.id) || '');
+      if (!/^cs2-match-[A-Za-z0-9-]{1,60}$/.test(id)) throw Object.assign(new Error('Bad match id'), { status: 400 });
+      const d = await cito('matches/' + id + '/player-stats', key);
+      const rows = Array.isArray(d) ? d : [];
+      const maps = {};
+      for (const x of rows) {
+        const mk = x.mapId || 'map';
+        (maps[mk] = maps[mk] || []).push({
+          name: x.playerName, team: x.teamName, tid: x.teamId,
+          img: x.player && !x.player.imageIsPlaceholder ? x.player.imageUrl : null,
+          k: x.kills, d: x.deaths, a: x.assists, adr: x.adr, kast: x.kast, rating: x.rating, hs: x.headshotPercent, fk: x.firstKills,
+        });
+      }
+      const keys = Object.keys(maps).sort((a, b) => (+(a.match(/map-(\d+)/) || [0, 0])[1]) - (+(b.match(/map-(\d+)/) || [0, 0])[1]));
+      body = { maps: keys.map((k) => maps[k]), available: rows.length > 0 };
+      maxAge = rows.length ? 365 * 24 * 3600 : 24 * 3600;
+    } else if (s === 'transfers') {
+      // weekly: latest moves, keeping the ones that touch a VRS top-30 team when there are enough
+      const [d, vrs] = await Promise.all([cito('transfers/recent?limit=50', key), cito('rankings/vrs?limit=30', key)]);
+      const list = (d && d.transfers) || [];
+      const top = new Set(vrs.map((t) => t.teamId));
+      const T = (x) => ({
+        name: x.playerName, img: x.playerImageIsPlaceholder ? null : x.playerImageUrl,
+        from: x.fromTeamIsNoTeam ? null : x.fromTeamName, fromLogo: x.fromTeamLogoIsPlaceholder ? null : x.fromTeamLogoUrl,
+        to: x.toTeamIsNoTeam ? null : x.toTeamName, toLogo: x.toTeamLogoUrl || null,
+        role: x.role || null, status: x.status || null, date: x.transferDate || x.joinDate || x.detectedAt,
+      });
+      const big = list.filter((x) => top.has(x.fromTeamId) || top.has(x.toTeamId));
+      body = { transfers: (big.length >= 4 ? big : list).slice(0, 12).map(T) };
+      maxAge = 7 * 24 * 3600;
+    } else if (s === 'bracket') {
+      // playoff bracket of the event the site picks (the one with the best-ranked teams), once a day
+      const ev = String((req.query && req.query.ev) || '');
+      if (!/^[a-z0-9-]{3,140}$/.test(ev)) throw Object.assign(new Error('Bad event'), { status: 400 });
+      const d = await cito('events/' + ev + '/bracket', key);
+      const B = (d && d.dataAvailable && d.bracket) || [];
+      body = {
+        event: d && d.eventName,
+        available: B.length > 0,
+        brackets: B.map((b) => ({
+          name: b.name,
+          rounds: (b.rounds || []).map((r) => ({
+            name: r.name,
+            matches: (r.matches || []).map((m) => ({
+              id: m.id,
+              teams: (m.teams || []).map((t) => ({ name: t.placeholder ? 'TBD' : t.name, logo: t.logoIsPlaceholder ? null : t.logoUrl, score: t.score, win: !!t.winner })),
+            })),
+          })),
+        })),
       };
       maxAge = 24 * 3600;
     } else {
