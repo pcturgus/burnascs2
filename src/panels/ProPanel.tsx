@@ -31,7 +31,12 @@ const usd = (n: number, cur = 'USD') => new Intl.NumberFormat('en-US', { style: 
 
 function Logo({ t, size = 'size-7' }: { t: Team; size?: string }) {
   const [bad, setBad] = useState(false)
-  if (t.logo && !bad) return <img src={t.logo} alt="" loading="lazy" onError={() => setBad(true)} className={cn(size, 'shrink-0 object-contain')} />
+  // many team logos are black: a light tile + thin glow keeps them visible on the dark UI
+  if (t.logo && !bad) return (
+    <span className={cn(size, 'grid shrink-0 place-items-center rounded bg-white/[0.07] p-0.5 ring-1 ring-white/[0.06]')}>
+      <img src={t.logo} alt="" loading="lazy" onError={() => setBad(true)} className="size-full object-contain [filter:drop-shadow(0_0_1px_rgba(255,255,255,.55))]" />
+    </span>
+  )
   return <span className={cn(size, 'grid shrink-0 place-items-center rounded bg-white/[0.06] font-display text-[10px] font-bold text-zinc-400')}>{(t.tag || t.name).slice(0, 3).toUpperCase()}</span>
 }
 
@@ -154,6 +159,36 @@ function Rankings() {
   )
 }
 
+/* "★ StatTrak™ Karambit | Doppler (Minimal Wear) | Phase 4" -> skin "Doppler", phase "Phase 4", wear "Minimal Wear" */
+function parseSkin(name: string) {
+  const base = name.replace(/^(★\s*)?(StatTrak™\s*)?(Souvenir\s*)?/, '')
+  const wear = (base.match(/\(([^)]+)\)/) || [])[1]
+  const parts = base.replace(/\s*\([^)]+\)/, '').split(' | ')
+  return { weapon: parts[0], skin: parts[1] || parts[0], phase: parts[2], wear }
+}
+
+function SkinCard({ x }: { x: Skin }) {
+  const [ok, setOk] = useState(false)
+  const col = (x.rarity && RARITY[x.rarity]) || '#eb4b4b'
+  const p = parseSkin(x.name)
+  return (
+    <div className="relative overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-black/30 p-3" style={{ boxShadow: `inset 0 -2px 0 ${col}` }} title={x.name}>
+      <div className="absolute inset-x-0 top-6 mx-auto h-16 w-24 rounded-full blur-2xl" style={{ background: col, opacity: 0.18 }} />
+      <div className="relative h-20">
+        {!ok && <div className="absolute inset-x-6 inset-y-3 animate-pulse rounded-md bg-white/[0.05]" />}
+        {x.img && <img src={x.img} alt="" decoding="async" onLoad={() => setOk(true)} className={cn('h-20 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)] transition-opacity duration-500', ok ? 'opacity-100' : 'opacity-0')} />}
+      </div>
+      <div className="relative mt-2 truncate text-[12px] font-semibold text-white">{p.skin}{p.phase ? <span className="text-zinc-400"> · {p.phase}</span> : null}</div>
+      <div className="relative flex items-center gap-1.5 text-[10px] text-zinc-500">
+        {x.st && <span className="font-bold text-orange-400">StatTrak™</span>}
+        {x.sv && <span className="font-bold text-yellow-300">Souvenir</span>}
+        <span className="truncate">{p.wear || ''}</span>
+      </div>
+      <div className="relative mt-1 font-display text-lg font-bold tabular-nums text-ember-300">{usd(x.price, x.cur)}</div>
+    </div>
+  )
+}
+
 const SKIN_LIST = ['AWP | Dragon Lore', 'AK-47 | Fire Serpent', 'M4A4 | Howl', 'AWP | Asiimov', 'AK-47 | Redline', 'Karambit | Doppler', 'Butterfly Knife | Fade', 'Sport Gloves | Vice']
 
 function Skins() {
@@ -170,24 +205,7 @@ function Skins() {
       </div>
       {err ? <Empty text={t('Skin prices are unavailable right now.')} /> : !d ? <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-40 animate-pulse rounded-md bg-white/[0.04]" />)}</div> : d.items.length === 0 ? <Empty text={t('No prices for this skin yet.')} /> : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          {d.items.slice(0, 12).map((x) => {
-            const col = (x.rarity && RARITY[x.rarity]) || '#8b98a9'
-            const short = x.name.replace(/^(StatTrak™ |Souvenir |★ )+/, '').replace(/^.*?\| /, '')
-            const wear = (x.name.match(/\(([^)]+)\)$/) || [])[1]
-            return (
-              <div key={x.name} className="relative overflow-hidden rounded-md border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-black/30 p-3" style={{ boxShadow: `inset 0 -2px 0 ${col}` }}>
-                <div className="absolute inset-x-0 top-6 mx-auto h-16 w-24 rounded-full blur-2xl" style={{ background: col, opacity: 0.18 }} />
-                {x.img && <img src={x.img} alt="" loading="lazy" className="relative mx-auto h-20 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,.6)]" />}
-                <div className="relative mt-2 truncate text-[12px] font-semibold text-white" title={x.name}>{short.replace(/\s*\([^)]+\)$/, '')}</div>
-                <div className="relative flex items-center gap-1.5 text-[10px] text-zinc-500">
-                  {x.st && <span className="font-bold text-orange-400">ST</span>}
-                  {x.sv && <span className="font-bold text-yellow-300">SV</span>}
-                  <span className="truncate">{wear || '—'}</span>
-                </div>
-                <div className="relative mt-1 font-display text-lg font-bold tabular-nums text-ember-300">{usd(x.price, x.cur)}</div>
-              </div>
-            )
-          })}
+          {d.items.slice(0, 12).map((x) => <SkinCard key={x.name} x={x} />)}
         </div>
       )}
       <div className="mt-2.5 text-[11px] text-zinc-600">{t('Data: Cito API. Prices update about once a week.')}</div>
