@@ -5,7 +5,8 @@ const NAME = 'bsess';
 const DAYS = 30;
 
 function secret() {
-  const s = process.env.SESSION_SECRET || process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  // Set SESSION_SECRET in Vercel so sign-ins survive a database move (the DATABASE_URL fallback changes with it).
+  const s = process.env.SESSION_SECRET || process.env.DATABASE_URL || '';
   if (!s) throw new Error('No session secret');
   return crypto.createHash('sha256').update('burnas-session:' + s).digest();
 }

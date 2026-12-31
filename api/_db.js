@@ -1,7 +1,9 @@
 // Neon (Postgres) connection + profiles table. Files starting with _ are not Vercel functions.
 const { neon } = require('@neondatabase/serverless');
+const { PROFILES_SQL } = require('./_schema');
 
-const URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.NEON_DATABASE_URL || '';
+// Only DATABASE_URL: no fallback to POSTGRES_URL etc., so a leftover integration variable can never point at another database.
+const URL = process.env.DATABASE_URL || '';
 const OWNER = process.env.STEAM64_ID || '76561197970987115';
 let sql = null;
 let ready = null;
@@ -15,22 +17,7 @@ function db() {
   if (!sql) sql = neon(URL);
   if (!ready) {
     ready = (async () => {
-      await sql`CREATE TABLE IF NOT EXISTS profiles (
-        steam_id text PRIMARY KEY,
-        slug text UNIQUE NOT NULL,
-        name text NOT NULL,
-        avatar text,
-        bio text NOT NULL DEFAULT '',
-        data jsonb NOT NULL DEFAULT '{}'::jsonb,
-        visible boolean NOT NULL DEFAULT true,
-        premier integer,
-        faceit_level integer,
-        faceit_elo integer,
-        has_leetify boolean NOT NULL DEFAULT false,
-        created_at timestamptz NOT NULL DEFAULT now(),
-        updated_at timestamptz NOT NULL DEFAULT now(),
-        last_login timestamptz NOT NULL DEFAULT now()
-      )`;
+      await sql.query(PROFILES_SQL);
     })().catch((e) => { ready = null; throw e; });
   }
   return ready.then(() => sql);
